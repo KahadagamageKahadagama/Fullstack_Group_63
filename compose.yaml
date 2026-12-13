@@ -1,0 +1,64 @@
+services:
+  mongo:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  api:
+    image: node:22
+    working_dir: /usr/src/app
+    volumes:
+      - ./backend:/usr/src/app
+      - api-node-modules:/usr/src/app/node_modules
+    ports:
+      - "9000:9000"
+    environment:
+      PORT: 9000
+      MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/cinema?authSource=admin
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: http://localhost:3000,http://localhost:3001,http://localhost:3002
+    command: sh -c "npm install && npm run dev"
+    depends_on:
+      - mongo
+
+  customer-app:
+    image: node:22
+    working_dir: /usr/src/app
+    volumes:
+      - ./customer-app:/usr/src/app
+      - customer-node-modules:/usr/src/app/node_modules
+    ports:
+      - "3000:3000"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 3000"
+
+  staff-app:
+    image: node:22
+    working_dir: /usr/src/app
+    volumes:
+      - ./staff-app:/usr/src/app
+      - staff-node-modules:/usr/src/app/node_modules
+    ports:
+      - "3001:3001"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 3001"
+
+  admin-app:
+    image: node:22
+    working_dir: /usr/src/app
+    volumes:
+      - ./admin-app:/usr/src/app
+      - admin-node-modules:/usr/src/app/node_modules
+    ports:
+      - "3002:3002"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 3002"
+
+volumes:
+  mongo-data:
+  api-node-modules:
+  customer-node-modules:
+  staff-node-modules:
+  admin-node-modules:

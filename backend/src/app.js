@@ -1,0 +1,17 @@
+const express = require("express");
+const cors = require("cors");
+const authRoutes = require("./routes/auth.routes");
+const branchRoutes = require("./routes/branch.routes");
+
+const app = express();
+
+app.use(cors({ origin: (process.env.CORS_ORIGINS || "").split(",") }));
+app.use(express.json());
+
+app.get("/api/health", (req, res) => res.json({ status: "ok" }));
+app.use("/api/auth", authRoutes);
+app.use("/api/branches", branchRoutes);
+
+app.use((req, res) => res.status(404).json({ message: "Route not found" }));
+
+module.exports = app;
