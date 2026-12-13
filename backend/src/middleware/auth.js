@@ -1,22 +1,35 @@
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 const { ROLES } = require("../constants/roles");
 
-// 1. Is the user logged in? Fills req.user from the JWT.
-function authenticate(req, res, next) {
+async function authenticate(req, res, next) {
   const header = req.headers.authorization || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
   if (!token) return res.status(401).json({ message: "Authentication required" });
 
+  let payload;
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = { id: payload.sub, role: payload.role, branchId: payload.branchId };
-    next();
+    payload = jwt.verify(token, process.env.JWT_SECRET);
   } catch (err) {
     return res.status(401).json({ message: "Invalid or expired token" });
   }
+
+  try {
+    const user = await User.findById(payload.sub).select("role branchId isActive");
+    if (!user || !user.isActive) {
+      return res.status(401).json({ message: "Account not found or deactivated" });
+    }
+    req.user = {
+      id: user._id.toString(),
+      role: user.role,
+      branchId: user.branchId ? user.branchId.toString() : null,
+    };
+    next();
+  } catch (err) {
+    return res.status(500).json({ message: "Authentication failed" });
+  }
 }
 
-// 2. Does the user have one of the allowed roles?
 function authorize(...allowedRoles) {
   return (req, res, next) => {
     if (!allowedRoles.includes(req.user.role)) {
@@ -26,8 +39,6 @@ function authorize(...allowedRoles) {
   };
 }
 
-// 3. Branch isolation. Admins pass; branch staff only pass for their own branch.
-// getBranchId tells the middleware where to find the branch id in this request.
 function branchScope(getBranchId) {
   return (req, res, next) => {
     if (req.user.role === ROLES.ADMIN) return next();
