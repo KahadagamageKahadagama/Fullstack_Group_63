@@ -3,6 +3,9 @@ const cors = require("cors");
 const authRoutes = require("./routes/auth.routes");
 const branchRoutes = require("./routes/branch.routes");
 const userRoutes = require("./routes/user.routes");
+const movieRoutes = require("./routes/movie.routes");
+const auditoriumRoutes = require("./routes/auditorium.routes");
+const screeningRoutes = require("./routes/screening.routes");
 
 const app = express();
 
@@ -13,6 +16,9 @@ app.get("/api/health", (req, res) => res.json({ status: "ok" }));
 app.use("/api/auth", authRoutes);
 app.use("/api/branches", branchRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/movies", movieRoutes);
+app.use("/api/auditoriums", auditoriumRoutes);
+app.use("/api/screenings", screeningRoutes);
 
 app.use((req, res) => res.status(404).json({ message: "Route not found" }));
 

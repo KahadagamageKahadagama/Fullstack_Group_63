@@ -1,6 +1,7 @@
 services:
   mongo:
     image: mongo:7
+    restart: unless-stopped
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
@@ -11,6 +12,7 @@ services:
 
   api:
     image: node:22
+    restart: unless-stopped
     working_dir: /usr/src/app
     volumes:
       - ./backend:/usr/src/app
@@ -28,6 +30,7 @@ services:
 
   customer-app:
     image: node:22
+    restart: unless-stopped
     working_dir: /usr/src/app
     volumes:
       - ./customer-app:/usr/src/app
@@ -38,6 +41,7 @@ services:
 
   staff-app:
     image: node:22
+    restart: unless-stopped
     working_dir: /usr/src/app
     volumes:
       - ./staff-app:/usr/src/app
@@ -48,6 +52,7 @@ services:
 
   admin-app:
     image: node:22
+    restart: unless-stopped
     working_dir: /usr/src/app
     volumes:
       - ./admin-app:/usr/src/app
