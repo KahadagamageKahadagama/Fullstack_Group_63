@@ -11,6 +11,7 @@ async function authenticate(req, res, next) {
   try {
     payload = jwt.verify(token, process.env.JWT_SECRET);
   } catch (err) {
+    console.error("JWT verification failed:", err.message);
     return res.status(401).json({ message: "Invalid or expired token" });
   }
 
@@ -26,6 +27,7 @@ async function authenticate(req, res, next) {
     };
     next();
   } catch (err) {
+    console.error("Authentication lookup failed:", err.message);
     return res.status(500).json({ message: "Authentication failed" });
   }
 }
