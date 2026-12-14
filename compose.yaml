@@ -22,6 +22,7 @@ services:
     environment:
       PORT: 9000
       MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/cinema?authSource=admin
+      MONGO_URI_TEST: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/cinema_test?authSource=admin
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: http://localhost:3000,http://localhost:3001,http://localhost:3002
     command: sh -c "npm install && npm run dev"

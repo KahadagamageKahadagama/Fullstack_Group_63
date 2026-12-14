@@ -86,7 +86,7 @@ router.post("/:id/seats/:label/hold", authenticate, async (req, res) => {
       userId: req.user.id,
       expiresAt: new Date(Date.now() + HOLD_SECONDS * 1000),
     });
-    req.app.get("io").to(`screening:${screening._id}`).emit("seat-locked", {
+    req.app.get("io")?.to(`screening:${screening._id}`).emit("seat-locked", {
       seatLabel: label,
       expiresAt: hold.expiresAt,
     });
@@ -112,7 +112,7 @@ router.delete("/:id/seats/:label/hold", authenticate, async (req, res) => {
   });
   if (!hold) return res.status(404).json({ message: "You do not hold this seat" });
 
-  req.app.get("io").to(`screening:${req.params.id}`).emit("seat-unlocked", { seatLabel: label });
+  req.app.get("io")?.to(`screening:${req.params.id}`).emit("seat-unlocked", { seatLabel: label });
   res.json({ message: "Seat released" });
 });
 
