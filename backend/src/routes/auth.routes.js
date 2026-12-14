@@ -15,7 +15,6 @@ function signToken(user) {
   );
 }
 
-// Public self-registration. Always creates a CUSTOMER, whatever the client sends.
 router.post("/register", async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -31,7 +30,7 @@ router.post("/register", async (req, res) => {
       token: signToken(user),
       user: { id: user._id, name: user.name, email: user.email, role: user.role, branchId: user.branchId },
     });
-  } catch (err) {
+  } catch {
     res.status(500).json({ message: "Registration failed" });
   }
 });
@@ -49,7 +48,7 @@ router.post("/login", async (req, res) => {
       token: signToken(user),
       user: { id: user._id, name: user.name, email: user.email, role: user.role, branchId: user.branchId },
     });
-  } catch (err) {
+  } catch {
     res.status(500).json({ message: "Login failed" });
   }
 });

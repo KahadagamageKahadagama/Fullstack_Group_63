@@ -121,7 +121,7 @@ router.patch("/:id", async (req, res) => {
 
     await target.save();
     res.json(publicUser(target));
-  } catch (err) {
+  } catch {
     res.status(500).json({ message: "Could not update user" });
   }
 });

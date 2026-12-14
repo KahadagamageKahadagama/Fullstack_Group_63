@@ -1,7 +1,6 @@
 const isId = require("../utils/isId");
 const { ROLES } = require("../constants/roles");
 
-// Loads the document and checks this user is allowed to touch its branch.
 function loadBranchResource(Model, label) {
   return async (req, res, next) => {
     try {
@@ -15,7 +14,7 @@ function loadBranchResource(Model, label) {
       }
       req.resource = doc;
       next();
-    } catch (err) {
+    } catch {
       res.status(500).json({ message: `Could not load ${label}` });
     }
   };

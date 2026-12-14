@@ -8,7 +8,6 @@ module.exports = [
       ecmaVersion: 2022,
       sourceType: "commonjs",
       globals: {
-        // Node.js globals, since this is backend code, not browser code
         require: "readonly",
         module: "readonly",
         exports: "writable",
@@ -34,7 +33,6 @@ module.exports = [
     files: ["test/**/*.js"],
     languageOptions: {
       globals: {
-        // Mocha's test globals (describe, it, before, etc.)
         describe: "readonly",
         it: "readonly",
         before: "readonly",
