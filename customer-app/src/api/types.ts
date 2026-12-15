@@ -1,0 +1,51 @@
+export interface Movie {
+  _id: string;
+  title: string;
+  synopsis?: string;
+  durationMinutes: number;
+  genres: string[];
+  language: string;
+  classification?: string;
+  posterUrl?: string;
+  status: "coming_soon" | "now_showing" | "archived";
+}
+
+export interface Branch {
+  _id: string;
+  name: string;
+  city: string;
+  address: string;
+}
+
+export interface Screening {
+  _id: string;
+  startTime: string;
+  endTime: string;
+  status: "scheduled" | "cancelled";
+  prices: { standard: number; premium?: number };
+  movieId: { _id: string; title: string; posterUrl?: string; durationMinutes: number } | string;
+  auditoriumId: { _id: string; name: string; type: string } | string;
+  branchId: { _id: string; name: string; city: string } | string;
+}
+
+export type SeatStatus = "available" | "held" | "held_by_me" | "booked";
+
+export interface Seat {
+  label: string;
+  seatClass: "standard" | "premium";
+  status: SeatStatus;
+}
+
+export interface SeatMapResponse {
+  screeningId: string;
+  auditorium: { name: string; type: string };
+  seats: Seat[];
+}
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  branchId: string | null;
+}
