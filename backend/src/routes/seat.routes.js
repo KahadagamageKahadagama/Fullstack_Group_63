@@ -25,7 +25,8 @@ async function loadScreeningAndSeats(req, res) {
   return { screening, auditorium, seats };
 }
 
-// Public: the seat map. Optional auth so we can flag "held by me".
+// Public: the seat map. Optional auth so we can flag "held by me" and its
+// expiry, which lets the frontend restore a live countdown after a refresh.
 router.get("/:id/seats", async (req, res) => {
   const loaded = await loadScreeningAndSeats(req, res);
   if (!loaded) return;
@@ -45,13 +46,18 @@ router.get("/:id/seats", async (req, res) => {
   ]);
 
   const heldBy = new Map(holds.map((h) => [h.seatLabel, h.userId.toString()]));
+  const holdExpiry = new Map(holds.map((h) => [h.seatLabel, h.expiresAt]));
   const bookedSeats = new Set(booking.flatMap((b) => b.seatLabels));
 
   const seatMap = seats.map((seat) => {
     if (bookedSeats.has(seat.label)) return { ...seat, status: "booked" };
     if (heldBy.has(seat.label)) {
       const isMine = myUserId && heldBy.get(seat.label) === myUserId;
-      return { ...seat, status: isMine ? "held_by_me" : "held" };
+      return {
+        ...seat,
+        status: isMine ? "held_by_me" : "held",
+        expiresAt: isMine ? holdExpiry.get(seat.label) : undefined,
+      };
     }
     return { ...seat, status: "available" };
   });
@@ -63,6 +69,7 @@ router.get("/:id/seats", async (req, res) => {
   });
 });
 
+// Hold a seat. Any logged-in user 
 router.post("/:id/seats/:label/hold", authenticate, async (req, res) => {
   const loaded = await loadScreeningAndSeats(req, res);
   if (!loaded) return;
@@ -78,6 +85,10 @@ router.post("/:id/seats/:label/hold", authenticate, async (req, res) => {
   if (await Booking.exists({ screeningId: screening._id, status: "confirmed", seatLabels: label })) {
     return res.status(409).json({ message: "This seat is already booked" });
   }
+
+  // An expired hold stays in the database until MongoDB's TTL sweep (up to
+  // ~60s late). Clear it first so the seat can be held again right away.
+  await SeatHold.deleteOne({ screeningId: screening._id, seatLabel: label, expiresAt: { $lte: new Date() } });
 
   try {
     const hold = await SeatHold.create({
@@ -101,6 +112,8 @@ router.post("/:id/seats/:label/hold", authenticate, async (req, res) => {
   }
 });
 
+// Release a seat you're holding (changed their mind, picked a different
+// seat, or the frontend's own countdown reached zero)
 router.delete("/:id/seats/:label/hold", authenticate, async (req, res) => {
   if (!isId(req.params.id)) return res.status(400).json({ message: "Invalid screening id" });
   const label = req.params.label.toUpperCase();

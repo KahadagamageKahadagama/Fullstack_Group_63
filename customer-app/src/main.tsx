@@ -9,6 +9,8 @@ import ScreeningsPage from "./pages/ScreeningsPage";
 import SeatMapPage from "./pages/SeatMapPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import TicketPage from "./pages/TicketPage";
+import MyBookingsPage from "./pages/MyBookingsPage";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -19,6 +21,8 @@ createRoot(document.getElementById("root")!).render(
             <Route index element={<MoviesPage />} />
             <Route path="movies/:movieId/screenings" element={<ScreeningsPage />} />
             <Route path="screenings/:screeningId/seats" element={<SeatMapPage />} />
+            <Route path="bookings/:bookingId/ticket" element={<TicketPage />} />
+            <Route path="my-bookings" element={<MyBookingsPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
           </Route>

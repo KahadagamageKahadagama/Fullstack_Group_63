@@ -34,6 +34,7 @@ export interface Seat {
   label: string;
   seatClass: "standard" | "premium";
   status: SeatStatus;
+  expiresAt?: string;
 }
 
 export interface SeatMapResponse {
@@ -48,4 +49,15 @@ export interface AuthUser {
   email: string;
   role: string;
   branchId: string | null;
+}
+
+export interface Booking {
+  _id: string;
+  screeningId: { _id: string; startTime: string } | string;
+  seatLabels: string[];
+  totalAmount: number;
+  status: "confirmed" | "cancelled";
+  paymentReference: string;
+  usedAt: string | null;
+  createdAt: string;
 }

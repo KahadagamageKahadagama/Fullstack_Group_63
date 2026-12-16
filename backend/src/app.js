@@ -7,6 +7,7 @@ const movieRoutes = require("./routes/movie.routes");
 const auditoriumRoutes = require("./routes/auditorium.routes");
 const screeningRoutes = require("./routes/screening.routes");
 const seatRoutes = require("./routes/seat.routes");
+const bookingRoutes = require("./routes/booking.routes");
 
 const app = express();
 
@@ -21,6 +22,7 @@ app.use("/api/movies", movieRoutes);
 app.use("/api/auditoriums", auditoriumRoutes);
 app.use("/api/screenings", screeningRoutes);
 app.use("/api/screenings", seatRoutes);
+app.use("/api/bookings", bookingRoutes);
 
 app.use((req, res) => res.status(404).json({ message: "Route not found" }));
 
