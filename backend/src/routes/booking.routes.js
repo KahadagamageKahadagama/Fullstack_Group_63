@@ -4,6 +4,7 @@ const Screening = require("../models/Screening");
 const Auditorium = require("../models/Auditorium");
 const SeatHold = require("../models/SeatHold");
 const Booking = require("../models/Booking");
+const User = require("../models/User");
 const expandSeats = require("../utils/expandSeats");
 const isId = require("../utils/isId");
 const sendWriteError = require("../utils/sendWriteError");
@@ -11,6 +12,7 @@ const { authenticate, authorize } = require("../middleware/auth");
 const { ROLES } = require("../constants/roles");
 const paymentService = require("../services/paymentService");
 const ticketToken = require("../utils/ticketToken");
+const emailService = require("../services/emailService");
 
 const router = express.Router();
 
@@ -79,6 +81,22 @@ router.post("/", authenticate, async (req, res) => {
     });
     await releaseHolds(screeningId, labels);
     req.app.get("io")?.to(`screening:${screeningId}`).emit("seats-booked", { seatLabels: labels });
+
+    // Fire-and-forget: a failed email should never fail the booking itself.
+    User.findById(req.user.id)
+      .then(async (user) => {
+        if (!user) return;
+        const token = ticketToken.sign(booking._id.toString());
+        const qrDataUrl = await QRCode.toDataURL(JSON.stringify({ bookingId: booking._id.toString(), token }));
+        return emailService.sendBookingConfirmation({
+          to: user.email,
+          seatLabels: labels,
+          totalAmount,
+          paymentReference: payment.reference,
+          qrDataUrl,
+        });
+      })
+      .catch((err) => console.error("Failed to send booking email:", err.message));
 
     res.status(201).json(booking);
   } catch (err) {
