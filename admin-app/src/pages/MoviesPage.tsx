@@ -14,10 +14,7 @@ export default function MoviesPage() {
   const [error, setError] = useState("");
 
   function load() {
-    apiRequest<Movie[]>("/movies?status=coming_soon").then(setMovies).catch((err) => setError((err as Error).message));
-    apiRequest<Movie[]>("/movies?status=now_showing").then((res) =>
-      setMovies((prev) => [...prev.filter((m) => m.status !== "now_showing"), ...res])
-    );
+    apiRequest<Movie[]>("/movies").then(setMovies).catch((err) => setError((err as Error).message));
   }
 
   useEffect(load, []);
