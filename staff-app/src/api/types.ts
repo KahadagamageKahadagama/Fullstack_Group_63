@@ -10,3 +10,36 @@ export interface ValidateResult {
   message: string;
   seatLabels: string[];
 }
+
+export interface Movie {
+  _id: string;
+  title: string;
+  status: string;
+}
+
+export interface Auditorium {
+  _id: string;
+  name: string;
+  rows: { label: string; seatCount: number; seatClass: string }[];
+}
+
+export interface Screening {
+  _id: string;
+  startTime: string;
+  status: "scheduled" | "cancelled";
+  prices: { standard: number; premium?: number };
+  movieId: { _id: string; title: string } | string;
+  auditoriumId: { _id: string; name: string } | string;
+}
+
+export interface Seat {
+  label: string;
+  seatClass: "standard" | "premium";
+  status: "available" | "held" | "held_by_me" | "booked";
+}
+
+export interface SeatMapResponse {
+  screeningId: string;
+  auditorium: { name: string; type: string };
+  seats: Seat[];
+}

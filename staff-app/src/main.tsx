@@ -5,8 +5,12 @@ import "./index.css";
 import App from "./App";
 import { AuthProvider } from "./context/AuthContext";
 import RequireAuth from "./components/RequireAuth";
+import RequireRole from "./components/RequireRole";
 import LoginPage from "./pages/LoginPage";
+import HomePage from "./pages/HomePage";
 import TicketingPage from "./pages/TicketingPage";
+import BoxOfficePage from "./pages/BoxOfficePage";
+import ScreeningsPage from "./pages/ScreeningsPage";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -15,7 +19,14 @@ createRoot(document.getElementById("root")!).render(
         <Routes>
           <Route path="/" element={<App />}>
             <Route element={<RequireAuth />}>
-              <Route index element={<TicketingPage />} />
+              <Route index element={<HomePage />} />
+              <Route element={<RequireRole roles={["ticketing", "admin"]} />}>
+                <Route path="ticketing" element={<TicketingPage />} />
+                <Route path="box-office" element={<BoxOfficePage />} />
+              </Route>
+              <Route element={<RequireRole roles={["branch_manager", "admin"]} />}>
+                <Route path="screenings" element={<ScreeningsPage />} />
+              </Route>
             </Route>
             <Route path="login" element={<LoginPage />} />
           </Route>

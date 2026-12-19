@@ -19,3 +19,17 @@
 .mode-toggle button.active { background: #3ccf6e; color: #0f1115; border-color: #3ccf6e; font-weight: bold; }
 .qr-scanner { max-width: 400px; }
 .qr-video { width: 100%; border-radius: 8px; }
+.seat-map { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.seat-row { display: flex; align-items: center; gap: 0.3rem; }
+.row-label { width: 1.5rem; font-weight: bold; }
+.seat { width: 2rem; height: 2rem; border-radius: 4px; border: none; font-size: 0.7rem; cursor: pointer; }
+.seat-available { background: #3a3f4b; color: #e6e6e6; }
+.seat-held { background: #e0a93c; color: #1a1d24; cursor: not-allowed; }
+.seat-held_by_me { background: #3ccf6e; color: #1a1d24; }
+.seat-booked { background: #c43c3c; color: #fff; cursor: not-allowed; }
+.seat-premium { border: 2px solid #ffd35c; }
+.checkout-panel { margin-top: 1.5rem; padding: 1rem; background: #1a1d24; border-radius: 8px; max-width: 320px; }
+.checkout-panel label { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.75rem 0; }
+.checkout-panel input { padding: 0.4rem; border-radius: 4px; border: 1px solid #3a3f4b; background: #0f1115; color: #e6e6e6; }
+.checkout-panel button { padding: 0.5rem 1rem; background: #3ccf6e; color: #0f1115; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+.checkout-panel button:disabled { background: #555; cursor: not-allowed; }

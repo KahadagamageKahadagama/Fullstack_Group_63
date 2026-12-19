@@ -9,7 +9,9 @@ export default function NavBar() {
       <div className="nav-links">
         {user && (
           <>
-            <Link to="/">Ticketing</Link>
+            {(user.role === "ticketing" || user.role === "admin") && <Link to="/ticketing">Ticketing</Link>}
+            {(user.role === "ticketing" || user.role === "admin") && <Link to="/box-office">Box Office</Link>}
+            {(user.role === "branch_manager" || user.role === "admin") && <Link to="/screenings">Screenings</Link>}
             <span>{user.name} ({user.role})</span>
             <button onClick={logout}>Log out</button>
           </>
