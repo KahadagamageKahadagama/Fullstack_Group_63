@@ -8,11 +8,12 @@ const User = require("../models/User");
 const expandSeats = require("../utils/expandSeats");
 const isId = require("../utils/isId");
 const sendWriteError = require("../utils/sendWriteError");
-const { authenticate, authorize } = require("../middleware/auth");
+const { authenticate, optionalAuth, authorize } = require("../middleware/auth");
 const { ROLES } = require("../constants/roles");
 const paymentService = require("../services/paymentService");
 const ticketToken = require("../utils/ticketToken");
 const emailService = require("../services/emailService");
+const resolveIdentity = require("../utils/resolveIdentity");
 
 const router = express.Router();
 const CANCELLATION_HOURS = 2;
@@ -21,11 +22,22 @@ function releaseHolds(screeningId, seatLabels) {
   return SeatHold.deleteMany({ screeningId, seatLabel: { $in: seatLabels } });
 }
 
-router.post("/", authenticate, async (req, res) => {
+// Logged-in customers and guests both book here. A guest supplies
+// guestName/guestEmail instead of a JWT, and X-Guest-Id ties their earlier
+// seat holds to this request.
+router.post("/", optionalAuth, async (req, res) => {
   try {
-    const { screeningId, seatLabels, cardNumber } = req.body;
+    const identity = resolveIdentity(req);
+    if (!identity) return res.status(400).json({ message: "A login or guest session is required" });
+
+    const { screeningId, seatLabels, cardNumber, guestName, guestEmail } = req.body;
     if (!isId(screeningId) || !Array.isArray(seatLabels) || seatLabels.length === 0) {
       return res.status(400).json({ message: "screeningId and a non-empty seatLabels array are required" });
+    }
+    if (identity.kind === "guest") {
+      if (!guestName || !guestEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guestEmail)) {
+        return res.status(400).json({ message: "Guest checkout needs a name and a valid email" });
+      }
     }
     const labels = [...new Set(seatLabels.map((l) => String(l).toUpperCase()))];
 
@@ -43,12 +55,9 @@ router.post("/", authenticate, async (req, res) => {
       if (!seatInfo.has(label)) return res.status(400).json({ message: `Seat ${label} does not exist` });
     }
 
-    const holds = await SeatHold.find({
-      screeningId,
-      seatLabel: { $in: labels },
-      userId: req.user.id,
-      expiresAt: { $gt: new Date() },
-    });
+    const holdFilter = { screeningId, seatLabel: { $in: labels }, expiresAt: { $gt: new Date() } };
+    holdFilter[identity.kind === "user" ? "userId" : "guestId"] = identity.id;
+    const holds = await SeatHold.find(holdFilter);
     if (holds.length !== labels.length) {
       return res.status(409).json({ message: "One or more seats are no longer held by you. Please reselect your seats." });
     }
@@ -67,7 +76,9 @@ router.post("/", authenticate, async (req, res) => {
 
     const booking = await Booking.create({
       screeningId,
-      userId: req.user.id,
+      userId: identity.kind === "user" ? identity.id : undefined,
+      guestName: identity.kind === "guest" ? guestName : undefined,
+      guestEmail: identity.kind === "guest" ? String(guestEmail).toLowerCase() : undefined,
       seatLabels: labels,
       totalAmount,
       paymentReference: payment.reference,
@@ -75,20 +86,22 @@ router.post("/", authenticate, async (req, res) => {
     await releaseHolds(screeningId, labels);
     req.app.get("io")?.to(`screening:${screeningId}`).emit("seats-booked", { seatLabels: labels });
 
-    User.findById(req.user.id)
-      .then(async (user) => {
-        if (!user) return;
+    const recipientEmail =
+      identity.kind === "guest" ? guestEmail : await User.findById(identity.id).then((u) => u?.email);
+
+    if (recipientEmail) {
+      (async () => {
         const token = ticketToken.sign(booking._id.toString());
         const qrDataUrl = await QRCode.toDataURL(JSON.stringify({ bookingId: booking._id.toString(), token }));
         return emailService.sendBookingConfirmation({
-          to: user.email,
+          to: recipientEmail,
           seatLabels: labels,
           totalAmount,
           paymentReference: payment.reference,
           qrDataUrl,
         });
-      })
-      .catch((err) => console.error("Failed to send booking email:", err.message));
+      })().catch((err) => console.error("Failed to send booking email:", err.message));
+    }
 
     res.status(201).json(booking);
   } catch (err) {
@@ -184,7 +197,11 @@ router.get("/mine", authenticate, async (req, res) => {
   res.json(bookings);
 });
 
-async function loadOwnBooking(req, res) {
+// A registered booking is only visible to its owner (or non-customer
+// staff). A guest booking has no owner account, so anyone holding its id -
+// effectively the ticket link emailed to the guest - can view it. That is a
+// known, deliberate tradeoff of guest checkout with no account to log into.
+async function loadBookingForView(req, res) {
   if (!isId(req.params.id)) {
     res.status(400).json({ message: "Invalid booking id" });
     return null;
@@ -194,20 +211,20 @@ async function loadOwnBooking(req, res) {
     res.status(404).json({ message: "Booking not found" });
     return null;
   }
-  if (String(booking.userId) !== req.user.id && req.user.role === ROLES.CUSTOMER) {
+  if (booking.userId && (!req.user || (String(booking.userId) !== req.user.id && req.user.role === ROLES.CUSTOMER))) {
     res.status(403).json({ message: "This is not your booking" });
     return null;
   }
   return booking;
 }
 
-router.get("/:id", authenticate, async (req, res) => {
-  const booking = await loadOwnBooking(req, res);
+router.get("/:id", optionalAuth, async (req, res) => {
+  const booking = await loadBookingForView(req, res);
   if (booking) res.json(booking);
 });
 
-router.get("/:id/ticket", authenticate, async (req, res) => {
-  const booking = await loadOwnBooking(req, res);
+router.get("/:id/ticket", optionalAuth, async (req, res) => {
+  const booking = await loadBookingForView(req, res);
   if (!booking) return;
   if (booking.status !== "confirmed") {
     return res.status(409).json({ message: "This booking is not valid for entry" });
@@ -217,13 +234,16 @@ router.get("/:id/ticket", authenticate, async (req, res) => {
   res.json({ qrDataUrl });
 });
 
-// Customer (or admin) cancels their own confirmed booking, as long as the
-// screening is still at least CANCELLATION_HOURS away. Frees the seats live
-// for anyone else watching that screening's seat map.
+// Cancellation requires a real account - a guest with no login contacts the
+// branch directly, which is explained in the UI.
 router.patch("/:id/cancel", authenticate, async (req, res) => {
   try {
-    const booking = await loadOwnBooking(req, res);
-    if (!booking) return;
+    if (!isId(req.params.id)) return res.status(400).json({ message: "Invalid booking id" });
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) return res.status(404).json({ message: "Booking not found" });
+    if (String(booking.userId) !== req.user.id && req.user.role === ROLES.CUSTOMER) {
+      return res.status(403).json({ message: "This is not your booking" });
+    }
     if (booking.status !== "confirmed") {
       return res.status(409).json({ message: "This booking is already cancelled" });
     }

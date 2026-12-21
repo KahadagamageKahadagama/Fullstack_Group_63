@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { apiRequest, ApiError } from "../api/client";
 import { getSocket } from "../socket";
 import { useAuth } from "../context/AuthContext";
+import { getGuestId } from "../guest";
 import type { Seat, SeatMapResponse, Screening, Booking } from "../api/types";
 
 const MAX_SEATS = 8;
@@ -11,29 +12,30 @@ export default function SeatMapPage() {
   const { screeningId } = useParams<{ screeningId: string }>();
   const { token, user } = useAuth();
   const navigate = useNavigate();
+  const guestId = getGuestId();
 
   const [seats, setSeats] = useState<Seat[]>([]);
   const [auditoriumName, setAuditoriumName] = useState("");
   const [screening, setScreening] = useState<Screening | null>(null);
   const [error, setError] = useState("");
   const [cardNumber, setCardNumber] = useState("");
+  const [guestName, setGuestName] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
   const [paying, setPaying] = useState(false);
   const [paymentError, setPaymentError] = useState("");
-  const [, forceTick] = useState(0); // re-render each second so per-seat countdowns update
+  const [, forceTick] = useState(0);
 
-  // Avoids releasing the same expired seat twice if the countdown fires
-  // again before its DELETE request completes.
   const releasingRef = useRef<Set<string>>(new Set());
 
   const loadSeats = useCallback(() => {
     if (!screeningId) return;
-    apiRequest<SeatMapResponse>(`/screenings/${screeningId}/seats`, { token })
+    apiRequest<SeatMapResponse>(`/screenings/${screeningId}/seats`, { token, guestId })
       .then((res) => {
         setSeats(res.seats);
         setAuditoriumName(res.auditorium.name);
       })
       .catch((err) => setError((err as Error).message));
-  }, [screeningId, token]);
+  }, [screeningId, token, guestId]);
 
   useEffect(() => {
     loadSeats();
@@ -46,30 +48,22 @@ export default function SeatMapPage() {
     });
   }, [screeningId]);
 
-  // Real-time: join this screening's room and react to other clients'
-  // hold/release/book events without re-fetching the whole seat map.
   useEffect(() => {
     if (!screeningId) return;
     const socket = getSocket();
     socket.emit("join-screening", screeningId);
 
     function onLocked({ seatLabel }: { seatLabel: string }) {
-      setSeats((prev) =>
-        prev.map((s) => (s.label === seatLabel && s.status === "available" ? { ...s, status: "held" } : s))
-      );
+      setSeats((prev) => prev.map((s) => (s.label === seatLabel && s.status === "available" ? { ...s, status: "held" } : s)));
     }
     function onUnlocked({ seatLabel }: { seatLabel: string }) {
-      setSeats((prev) =>
-        prev.map((s) => (s.label === seatLabel && s.status === "held" ? { ...s, status: "available" } : s))
-      );
+      setSeats((prev) => prev.map((s) => (s.label === seatLabel && s.status === "held" ? { ...s, status: "available" } : s)));
     }
     function onBooked({ seatLabels }: { seatLabels: string[] }) {
       setSeats((prev) => prev.map((s) => (seatLabels.includes(s.label) ? { ...s, status: "booked" } : s)));
     }
     function onReleased({ seatLabels }: { seatLabels: string[] }) {
-      setSeats((prev) =>
-        prev.map((s) => (seatLabels.includes(s.label) && s.status !== "booked" ? { ...s, status: "available" } : s))
-      );
+      setSeats((prev) => prev.map((s) => (seatLabels.includes(s.label) && s.status !== "booked" ? { ...s, status: "available" } : s)));
     }
 
     socket.on("seat-locked", onLocked);
@@ -86,9 +80,6 @@ export default function SeatMapPage() {
     };
   }, [screeningId]);
 
-  // Tick once a second: updates the visible countdowns, and auto-releases
-  // any of my held seats whose individual expiry has passed, instead of
-  // waiting for MongoDB's TTL sweep (which can lag up to ~60s).
   useEffect(() => {
     const interval = setInterval(() => {
       forceTick((n) => n + 1);
@@ -101,7 +92,7 @@ export default function SeatMapPage() {
           !releasingRef.current.has(seat.label)
         ) {
           releasingRef.current.add(seat.label);
-          apiRequest(`/screenings/${screeningId}/seats/${seat.label}/hold`, { method: "DELETE", token })
+          apiRequest(`/screenings/${screeningId}/seats/${seat.label}/hold`, { method: "DELETE", token, guestId })
             .catch(() => undefined)
             .finally(() => releasingRef.current.delete(seat.label));
           setSeats((prev) => prev.map((s) => (s.label === seat.label ? { ...s, status: "available" } : s)));
@@ -109,15 +100,11 @@ export default function SeatMapPage() {
       }
     }, 1000);
     return () => clearInterval(interval);
-  }, [seats, screeningId, token]);
+  }, [seats, screeningId, token, guestId]);
 
   const mySeats = seats.filter((s) => s.status === "held_by_me");
 
   async function holdSeat(label: string) {
-    if (!user) {
-      navigate(`/login?redirect=/screenings/${screeningId}/seats`);
-      return;
-    }
     if (mySeats.length >= MAX_SEATS) {
       setError(`You can hold up to ${MAX_SEATS} seats at once.`);
       return;
@@ -125,7 +112,7 @@ export default function SeatMapPage() {
     try {
       const res = await apiRequest<{ seatLabel: string; expiresAt: string }>(
         `/screenings/${screeningId}/seats/${label}/hold`,
-        { method: "POST", token }
+        { method: "POST", token, guestId }
       );
       setSeats((prev) => prev.map((s) => (s.label === label ? { ...s, status: "held_by_me", expiresAt: res.expiresAt } : s)));
       setError("");
@@ -142,7 +129,7 @@ export default function SeatMapPage() {
 
   async function releaseSeat(label: string) {
     try {
-      await apiRequest(`/screenings/${screeningId}/seats/${label}/hold`, { method: "DELETE", token });
+      await apiRequest(`/screenings/${screeningId}/seats/${label}/hold`, { method: "DELETE", token, guestId });
       setSeats((prev) => prev.map((s) => (s.label === label ? { ...s, status: "available" } : s)));
     } catch (err) {
       setError((err as Error).message);
@@ -151,21 +138,30 @@ export default function SeatMapPage() {
 
   async function payForSeats() {
     if (mySeats.length === 0 || !screeningId) return;
+    if (!user && (!guestName.trim() || !guestEmail.trim())) {
+      setPaymentError("Enter your name and email to continue as a guest.");
+      return;
+    }
     setPaying(true);
     setPaymentError("");
     try {
       const booking = await apiRequest<Booking>("/bookings", {
         method: "POST",
         token,
-        body: { screeningId, seatLabels: mySeats.map((s) => s.label), cardNumber },
+        guestId,
+        body: {
+          screeningId,
+          seatLabels: mySeats.map((s) => s.label),
+          cardNumber,
+          guestName: user ? undefined : guestName,
+          guestEmail: user ? undefined : guestEmail,
+        },
       });
       navigate(`/bookings/${booking._id}/ticket`);
     } catch (err) {
       if (err instanceof ApiError && err.status === 402) {
         setPaymentError(err.message);
-        setSeats((prev) =>
-          prev.map((s) => (mySeats.some((m) => m.label === s.label) ? { ...s, status: "available" } : s))
-        );
+        setSeats((prev) => prev.map((s) => (mySeats.some((m) => m.label === s.label) ? { ...s, status: "available" } : s)));
       } else {
         setPaymentError((err as Error).message);
       }
@@ -185,6 +181,8 @@ export default function SeatMapPage() {
     <div>
       <h1>{auditoriumName || "Seat Map"}</h1>
       {error && <p className="error">{error}</p>}
+
+      <div className="screen-arc">Screen</div>
       <div className="seat-map">
         {Object.entries(rows).map(([rowLabel, rowSeats]) => (
           <div key={rowLabel} className="seat-row">
@@ -230,6 +228,15 @@ export default function SeatMapPage() {
             })}
           </ul>
           <p className="total-line">Total: Rs. {total}</p>
+
+          {!user && (
+            <>
+              <p className="guest-note">Booking as a guest - we'll email your ticket.</p>
+              <label>Name<input value={guestName} onChange={(e) => setGuestName(e.target.value)} required /></label>
+              <label>Email<input type="email" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} required /></label>
+            </>
+          )}
+
           <label>
             Card number
             <input

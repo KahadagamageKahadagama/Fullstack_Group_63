@@ -1,6 +1,21 @@
+:root {
+  --bg: #0b0d10;
+  --surface: #161a20;
+  --surface-2: #1f242c;
+  --text: #e8e6e2;
+  --muted: #8b93a0;
+  --accent: #c81e3a;
+  --gold: #d4a24c;
+  --border: #2a2f38;
+}
+
+* { box-sizing: border-box; }
+
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, sans-serif;
-  background: #0f1115;
-  color: #e6e6e6;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
 }
+
+h1, h2, h3 { font-family: "Playfair Display", Georgia, serif; margin: 0 0 0.5rem; }

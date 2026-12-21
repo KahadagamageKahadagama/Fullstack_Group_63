@@ -4,6 +4,7 @@ interface RequestOptions {
   method?: string;
   body?: unknown;
   token?: string | null;
+  guestId?: string | null;
 }
 
 export class ApiError extends Error {
@@ -17,6 +18,7 @@ export class ApiError extends Error {
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
+  if (!options.token && options.guestId) headers["X-Guest-Id"] = options.guestId;
 
   const res = await fetch(`${API_URL}${path}`, {
     method: options.method || "GET",
@@ -25,8 +27,6 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   });
 
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new ApiError(res.status, data.message || "Something went wrong");
-  }
+  if (!res.ok) throw new ApiError(res.status, data.message || "Something went wrong");
   return data as T;
 }

@@ -32,6 +32,28 @@ async function authenticate(req, res, next) {
   }
 }
 
+// Like authenticate, but a missing/invalid token means "guest" (req.user = null) instead of a 401. Used on routes that both logged-in customers and
+// guests can use (seat holds, bookings).
+async function optionalAuth(req, res, next) {
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  if (!token) {
+    req.user = null;
+    return next();
+  }
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(payload.sub).select("role branchId isActive");
+    req.user =
+      user && user.isActive
+        ? { id: user._id.toString(), role: user.role, branchId: user.branchId ? user.branchId.toString() : null }
+        : null;
+  } catch {
+    req.user = null;
+  }
+  next();
+}
+
 function authorize(...allowedRoles) {
   return (req, res, next) => {
     if (!allowedRoles.includes(req.user.role)) {
@@ -52,4 +74,4 @@ function branchScope(getBranchId) {
   };
 }
 
-module.exports = { authenticate, authorize, branchScope };
+module.exports = { authenticate, optionalAuth, authorize, branchScope };

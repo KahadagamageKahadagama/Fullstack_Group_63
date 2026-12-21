@@ -60,4 +60,6 @@ export interface Booking {
   paymentReference: string;
   usedAt: string | null;
   createdAt: string;
+  guestName?: string | null;
+  guestEmail?: string | null;
 }

@@ -1,13 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { apiRequest } from "../api/client";
 import type { Branch, Screening } from "../api/types";
 
+function dayKey(iso: string) {
+  return new Date(iso).toISOString().slice(0, 10);
+}
+
 export default function ScreeningsPage() {
   const { movieId } = useParams<{ movieId: string }>();
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [branchId, setBranchId] = useState<string>("");
+  const [branchId, setBranchId] = useState("");
   const [screenings, setScreenings] = useState<Screening[]>([]);
+  const [selectedDay, setSelectedDay] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -18,39 +23,64 @@ export default function ScreeningsPage() {
     if (!movieId) return;
     const query = branchId ? `?movieId=${movieId}&branchId=${branchId}` : `?movieId=${movieId}`;
     apiRequest<Screening[]>(`/screenings${query}`)
-      .then(setScreenings)
+      .then((res) => {
+        setScreenings(res);
+        setSelectedDay(res[0] ? dayKey(res[0].startTime) : "");
+      })
       .catch((err) => setError((err as Error).message));
   }, [movieId, branchId]);
+
+  const days = useMemo(() => {
+    const seen = new Map<string, Date>();
+    for (const s of screenings) {
+      const key = dayKey(s.startTime);
+      if (!seen.has(key)) seen.set(key, new Date(s.startTime));
+    }
+    return [...seen.entries()].sort((a, b) => a[1].getTime() - b[1].getTime());
+  }, [screenings]);
+
+  const dayScreenings = screenings.filter((s) => dayKey(s.startTime) === selectedDay);
 
   if (error) return <p className="error">{error}</p>;
 
   return (
     <div>
-      <h1>Screenings</h1>
-      <label>
-        Branch:{" "}
+      <h1>Showtimes</h1>
+      <label className="branch-select">
+        Branch
         <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
           <option value="">All branches</option>
-          {branches.map((b) => (
-            <option key={b._id} value={b._id}>{b.name} ({b.city})</option>
-          ))}
+          {branches.map((b) => <option key={b._id} value={b._id}>{b.name} ({b.city})</option>)}
         </select>
       </label>
 
-      <ul className="screening-list">
-        {screenings.map((s) => {
+      <div className="date-pills">
+        {days.map(([key, date]) => (
+          <button
+            key={key}
+            className={key === selectedDay ? "date-pill active" : "date-pill"}
+            onClick={() => setSelectedDay(key)}
+          >
+            <span>{date.toLocaleDateString(undefined, { weekday: "short" })}</span>
+            <strong>{date.getDate()}</strong>
+          </button>
+        ))}
+      </div>
+
+      <div className="time-chip-groups">
+        {dayScreenings.length === 0 && <p>No showtimes for this day.</p>}
+        {dayScreenings.map((s) => {
           const branch = typeof s.branchId === "object" ? s.branchId : null;
           const auditorium = typeof s.auditoriumId === "object" ? s.auditoriumId : null;
           return (
-            <li key={s._id}>
-              <Link to={`/screenings/${s._id}/seats`}>
-                {new Date(s.startTime).toLocaleString()} · {branch?.name} · {auditorium?.name} · Rs. {s.prices.standard}
-              </Link>
-            </li>
+            <Link key={s._id} to={`/screenings/${s._id}/seats`} className="time-chip">
+              <strong>{new Date(s.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</strong>
+              <span>{auditorium?.name}{branch ? ` · ${branch.name}` : ""}</span>
+              <span className="time-chip-price">from Rs. {s.prices.standard}</span>
+            </Link>
           );
         })}
-        {screenings.length === 0 && <p>No upcoming screenings found.</p>}
-      </ul>
+      </div>
     </div>
   );
 }
