@@ -5,6 +5,8 @@ import { getSocket } from "../socket";
 import { useAuth } from "../context/AuthContext";
 import type { Seat, SeatMapResponse, Screening, Booking } from "../api/types";
 
+const MAX_SEATS = 8;
+
 export default function SeatMapPage() {
   const { screeningId } = useParams<{ screeningId: string }>();
   const { token, user } = useAuth();
@@ -14,16 +16,14 @@ export default function SeatMapPage() {
   const [auditoriumName, setAuditoriumName] = useState("");
   const [screening, setScreening] = useState<Screening | null>(null);
   const [error, setError] = useState("");
-  const [mySeat, setMySeat] = useState<string | null>(null);
-  const [holdExpiresAt, setHoldExpiresAt] = useState<string | null>(null);
-  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [cardNumber, setCardNumber] = useState("");
   const [paying, setPaying] = useState(false);
   const [paymentError, setPaymentError] = useState("");
+  const [, forceTick] = useState(0); // re-render each second so per-seat countdowns update
 
-  // Avoids auto-releasing the same seat twice if the countdown fires again
-  // before the DELETE request completes.
-  const releasingRef = useRef(false);
+  // Avoids releasing the same expired seat twice if the countdown fires
+  // again before its DELETE request completes.
+  const releasingRef = useRef<Set<string>>(new Set());
 
   const loadSeats = useCallback(() => {
     if (!screeningId) return;
@@ -31,9 +31,6 @@ export default function SeatMapPage() {
       .then((res) => {
         setSeats(res.seats);
         setAuditoriumName(res.auditorium.name);
-        const mine = res.seats.find((s) => s.status === "held_by_me");
-        setMySeat(mine ? mine.label : null);
-        setHoldExpiresAt(mine?.expiresAt || null);
       })
       .catch((err) => setError((err as Error).message));
   }, [screeningId, token]);
@@ -89,39 +86,40 @@ export default function SeatMapPage() {
     };
   }, [screeningId]);
 
-  // Local countdown, ticking down from the hold's real expiresAt. When it
-  // reaches zero, proactively release the hold ourselves instead of
+  // Tick once a second: updates the visible countdowns, and auto-releases
+  // any of my held seats whose individual expiry has passed, instead of
   // waiting for MongoDB's TTL sweep (which can lag up to ~60s).
   useEffect(() => {
-    if (!holdExpiresAt) {
-      setSecondsLeft(null);
-      return;
-    }
-    const expiry = new Date(holdExpiresAt).getTime();
-    const tick = () => {
-      const remaining = Math.max(0, Math.round((expiry - Date.now()) / 1000));
-      setSecondsLeft(remaining);
-      if (remaining === 0 && mySeat && !releasingRef.current) {
-        releasingRef.current = true;
-        apiRequest(`/screenings/${screeningId}/seats/${mySeat}/hold`, { method: "DELETE", token }).catch(() => undefined);
-        setSeats((prev) => prev.map((s) => (s.label === mySeat ? { ...s, status: "available" } : s)));
-        setMySeat(null);
-        setHoldExpiresAt(null);
-        releasingRef.current = false;
+    const interval = setInterval(() => {
+      forceTick((n) => n + 1);
+      const now = Date.now();
+      for (const seat of seats) {
+        if (
+          seat.status === "held_by_me" &&
+          seat.expiresAt &&
+          new Date(seat.expiresAt).getTime() <= now &&
+          !releasingRef.current.has(seat.label)
+        ) {
+          releasingRef.current.add(seat.label);
+          apiRequest(`/screenings/${screeningId}/seats/${seat.label}/hold`, { method: "DELETE", token })
+            .catch(() => undefined)
+            .finally(() => releasingRef.current.delete(seat.label));
+          setSeats((prev) => prev.map((s) => (s.label === seat.label ? { ...s, status: "available" } : s)));
+        }
       }
-    };
-    tick();
-    const interval = setInterval(tick, 1000);
+    }, 1000);
     return () => clearInterval(interval);
-  }, [holdExpiresAt, mySeat, screeningId, token]);
+  }, [seats, screeningId, token]);
+
+  const mySeats = seats.filter((s) => s.status === "held_by_me");
 
   async function holdSeat(label: string) {
     if (!user) {
       navigate(`/login?redirect=/screenings/${screeningId}/seats`);
       return;
     }
-    if (mySeat) {
-      setError("Release your current seat before holding another one.");
+    if (mySeats.length >= MAX_SEATS) {
+      setError(`You can hold up to ${MAX_SEATS} seats at once.`);
       return;
     }
     try {
@@ -129,9 +127,7 @@ export default function SeatMapPage() {
         `/screenings/${screeningId}/seats/${label}/hold`,
         { method: "POST", token }
       );
-      setMySeat(label);
-      setHoldExpiresAt(res.expiresAt);
-      setSeats((prev) => prev.map((s) => (s.label === label ? { ...s, status: "held_by_me" } : s)));
+      setSeats((prev) => prev.map((s) => (s.label === label ? { ...s, status: "held_by_me", expiresAt: res.expiresAt } : s)));
       setError("");
       setPaymentError("");
     } catch (err) {
@@ -147,30 +143,29 @@ export default function SeatMapPage() {
   async function releaseSeat(label: string) {
     try {
       await apiRequest(`/screenings/${screeningId}/seats/${label}/hold`, { method: "DELETE", token });
-      setMySeat(null);
-      setHoldExpiresAt(null);
       setSeats((prev) => prev.map((s) => (s.label === label ? { ...s, status: "available" } : s)));
     } catch (err) {
       setError((err as Error).message);
     }
   }
 
-  async function payForSeat() {
-    if (!mySeat || !screeningId) return;
+  async function payForSeats() {
+    if (mySeats.length === 0 || !screeningId) return;
     setPaying(true);
     setPaymentError("");
     try {
       const booking = await apiRequest<Booking>("/bookings", {
         method: "POST",
         token,
-        body: { screeningId, seatLabels: [mySeat], cardNumber },
+        body: { screeningId, seatLabels: mySeats.map((s) => s.label), cardNumber },
       });
       navigate(`/bookings/${booking._id}/ticket`);
     } catch (err) {
       if (err instanceof ApiError && err.status === 402) {
         setPaymentError(err.message);
-        setHoldExpiresAt(null);
-        setSeats((prev) => prev.map((s) => (s.label === mySeat ? { ...s, status: "available" } : s)));
+        setSeats((prev) =>
+          prev.map((s) => (mySeats.some((m) => m.label === s.label) ? { ...s, status: "available" } : s))
+        );
       } else {
         setPaymentError((err as Error).message);
       }
@@ -182,13 +177,9 @@ export default function SeatMapPage() {
   if (error && seats.length === 0) return <p className="error">{error}</p>;
 
   const rows = groupByRow(seats);
-  const mySeatInfo = seats.find((s) => s.label === mySeat);
-  const myPrice =
-    screening && mySeatInfo
-      ? mySeatInfo.seatClass === "premium"
-        ? screening.prices.premium ?? screening.prices.standard
-        : screening.prices.standard
-      : 0;
+  const priceFor = (seat: Seat) =>
+    seat.seatClass === "premium" ? screening?.prices.premium ?? screening?.prices.standard ?? 0 : screening?.prices.standard ?? 0;
+  const total = mySeats.reduce((sum, s) => sum + priceFor(s), 0);
 
   return (
     <div>
@@ -219,17 +210,26 @@ export default function SeatMapPage() {
         <span className="seat seat-booked" /> Booked
       </div>
 
-      {mySeat && (
+      {mySeats.length > 0 && (
         <div className="checkout-panel">
           <h2>Checkout</h2>
-          <p>
-            Seat <strong>{mySeat}</strong> ({mySeatInfo?.seatClass}) · Rs. {myPrice}
-          </p>
-          {secondsLeft !== null && (
-            <p className={secondsLeft <= 20 ? "countdown countdown-urgent" : "countdown"}>
-              Hold expires in {secondsLeft}s
-            </p>
-          )}
+          <ul className="selected-seats-list">
+            {mySeats.map((seat) => {
+              const secondsLeft = seat.expiresAt
+                ? Math.max(0, Math.round((new Date(seat.expiresAt).getTime() - Date.now()) / 1000))
+                : null;
+              return (
+                <li key={seat.label}>
+                  <strong>{seat.label}</strong> ({seat.seatClass}) · Rs. {priceFor(seat)}
+                  {secondsLeft !== null && (
+                    <span className={secondsLeft <= 20 ? "countdown countdown-urgent" : "countdown"}> · {secondsLeft}s</span>
+                  )}
+                  <button className="remove-seat" onClick={() => releaseSeat(seat.label)}>Remove</button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="total-line">Total: Rs. {total}</p>
           <label>
             Card number
             <input
@@ -239,13 +239,8 @@ export default function SeatMapPage() {
             />
           </label>
           {paymentError && <p className="error">{paymentError}</p>}
-          {paymentError && (
-            <button onClick={() => { setMySeat(null); setPaymentError(""); }}>
-              Choose another seat
-            </button>
-          )}
-          <button onClick={payForSeat} disabled={paying}>
-            {paying ? "Processing..." : `Pay Rs. ${myPrice}`}
+          <button onClick={payForSeats} disabled={paying}>
+            {paying ? "Processing..." : `Pay Rs. ${total}`}
           </button>
         </div>
       )}

@@ -1,5 +1,7 @@
 const crypto = require("crypto");
 
+// Mock payment gateway. Swap this file for a real integration (e.g. PayHere)
+// without changing any calling code - charge()/refund() keep the same shape.
 async function charge({ amount, cardNumber }) {
   await new Promise((resolve) => setTimeout(resolve, 300)); // simulate network latency
 
@@ -12,4 +14,9 @@ async function charge({ amount, cardNumber }) {
   return { success: true, reference: `MOCK-${crypto.randomBytes(8).toString("hex").toUpperCase()}` };
 }
 
-module.exports = { charge };
+async function refund({ reference, amount }) {
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  return { success: true, reference: `REFUND-${reference}`, amount };
+}
+
+module.exports = { charge, refund };

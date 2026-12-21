@@ -15,6 +15,7 @@ const ticketToken = require("../utils/ticketToken");
 const emailService = require("../services/emailService");
 
 const router = express.Router();
+const CANCELLATION_HOURS = 2;
 
 function releaseHolds(screeningId, seatLabels) {
   return SeatHold.deleteMany({ screeningId, seatLabel: { $in: seatLabels } });
@@ -95,10 +96,6 @@ router.post("/", authenticate, async (req, res) => {
   }
 });
 
-// Box-office walk-in sale: ticketing staff sell a seat to a customer who is
-// physically at the counter. Cash/card is handled in person, so there is no
-// gateway call - the booking is simply recorded against the staff member's
-// own account as the purchaser, with a fixed "COUNTER" reference.
 router.post(
   "/walk-in",
   authenticate,
@@ -128,8 +125,6 @@ router.post(
         if (!seatInfo.has(label)) return res.status(400).json({ message: `Seat ${label} does not exist` });
       }
 
-      // Hold every seat first (same uniqueness guarantee as the online
-      // flow prevents selling a seat someone else just booked online).
       const heldLabels = [];
       try {
         for (const label of labels) {
@@ -220,6 +215,35 @@ router.get("/:id/ticket", authenticate, async (req, res) => {
   const token = ticketToken.sign(booking._id.toString());
   const qrDataUrl = await QRCode.toDataURL(JSON.stringify({ bookingId: booking._id.toString(), token }));
   res.json({ qrDataUrl });
+});
+
+// Customer (or admin) cancels their own confirmed booking, as long as the
+// screening is still at least CANCELLATION_HOURS away. Frees the seats live
+// for anyone else watching that screening's seat map.
+router.patch("/:id/cancel", authenticate, async (req, res) => {
+  try {
+    const booking = await loadOwnBooking(req, res);
+    if (!booking) return;
+    if (booking.status !== "confirmed") {
+      return res.status(409).json({ message: "This booking is already cancelled" });
+    }
+    const screening = await Screening.findById(booking.screeningId);
+    if (!screening) return res.status(404).json({ message: "Screening not found" });
+
+    const hoursUntilShow = (screening.startTime.getTime() - Date.now()) / 3600000;
+    if (hoursUntilShow < CANCELLATION_HOURS) {
+      return res.status(409).json({ message: `Cancellations must be made at least ${CANCELLATION_HOURS} hours before the screening` });
+    }
+
+    booking.status = "cancelled";
+    await booking.save();
+    await paymentService.refund({ reference: booking.paymentReference, amount: booking.totalAmount });
+
+    req.app.get("io")?.to(`screening:${booking.screeningId}`).emit("seats-released", { seatLabels: booking.seatLabels });
+    res.json(booking);
+  } catch (err) {
+    sendWriteError(res, err);
+  }
 });
 
 router.post(

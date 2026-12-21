@@ -34,3 +34,10 @@
 .countdown-urgent { color: #ff6b6b; }
 .ticket-page { max-width: 400px; }
 .qr-code { width: 220px; height: 220px; margin: 1rem 0; background: #fff; padding: 0.5rem; border-radius: 8px; }
+.selected-seats-list { list-style: none; padding: 0; margin: 0.5rem 0; }
+.selected-seats-list li { display: flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0; }
+.remove-seat { margin-left: auto; padding: 0.2rem 0.5rem; background: #3a1f1f; color: #ff6b6b; border: 1px solid #ff6b6b; border-radius: 4px; cursor: pointer; font-size: 0.75rem; }
+.total-line { font-weight: bold; margin: 0.75rem 0; }
+.screening-list li { display: flex; align-items: center; gap: 0.75rem; }
+.screening-list button { padding: 0.25rem 0.6rem; background: #3a1f1f; color: #ff6b6b; border: 1px solid #ff6b6b; border-radius: 4px; cursor: pointer; }
+.screening-list button:disabled { opacity: 0.5; cursor: not-allowed; }
