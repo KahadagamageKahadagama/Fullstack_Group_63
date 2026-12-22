@@ -4,6 +4,7 @@ import { apiRequest, ApiError } from "../api/client";
 import { getSocket } from "../socket";
 import { useAuth } from "../context/AuthContext";
 import { getGuestId } from "../guest";
+import ZoomPanStage from "../components/ZoomPanStage";
 import type { Seat, SeatMapResponse, Screening, Booking } from "../api/types";
 
 const MAX_SEATS = 8;
@@ -182,25 +183,27 @@ export default function SeatMapPage() {
       <h1>{auditoriumName || "Seat Map"}</h1>
       {error && <p className="error">{error}</p>}
 
-      <div className="screen-arc">Screen</div>
-      <div className="seat-map">
-        {Object.entries(rows).map(([rowLabel, rowSeats]) => (
-          <div key={rowLabel} className="seat-row">
-            <span className="row-label">{rowLabel}</span>
-            {rowSeats.map((seat) => (
-              <button
-                key={seat.label}
-                className={`seat seat-${seat.status} seat-${seat.seatClass}`}
-                disabled={seat.status === "booked" || seat.status === "held"}
-                onClick={() => (seat.status === "held_by_me" ? releaseSeat(seat.label) : holdSeat(seat.label))}
-                title={`${seat.label} (${seat.seatClass})`}
-              >
-                {seat.label}
-              </button>
-            ))}
-          </div>
-        ))}
-      </div>
+      <ZoomPanStage>
+        <div className="seat-map">
+          {Object.entries(rows).map(([rowLabel, rowSeats]) => (
+            <div key={rowLabel} className="seat-row">
+              <span className="row-label">{rowLabel}</span>
+              {rowSeats.map((seat) => (
+                <button
+                  key={seat.label}
+                  className={`seat seat-${seat.status} seat-${seat.seatClass}`}
+                  disabled={seat.status === "booked" || seat.status === "held"}
+                  onClick={() => (seat.status === "held_by_me" ? releaseSeat(seat.label) : holdSeat(seat.label))}
+                  title={`${seat.label} (${seat.seatClass})`}
+                >
+                  {seat.label}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="screen-arc">Theater Screen</div>
+      </ZoomPanStage>
       <div className="legend">
         <span className="seat seat-available" /> Available
         <span className="seat seat-held" /> Held by someone else
