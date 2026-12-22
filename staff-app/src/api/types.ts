@@ -41,6 +41,7 @@ export interface Seat {
   rowLabel: string;
   seatClass: "standard" | "premium";
   status: "available" | "held" | "held_by_me" | "booked";
+  groupStart?: boolean;
 }
 
 export interface SeatMapResponse {

@@ -7,6 +7,10 @@
   --accent: #c81e3a;
   --gold: #d4a24c;
   --border: #2a2f38;
+  --seat-available: #3a3f4b;
+  --seat-held: #5a4522;
+  --seat-booked: #3a3a3a;
+  --seat-booked-text: #777;
 }
 
 * { box-sizing: border-box; }

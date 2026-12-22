@@ -5,6 +5,7 @@ import "./index.css";
 import App from "./App";
 import { AuthProvider } from "./context/AuthContext";
 import MoviesPage from "./pages/MoviesPage";
+import MovieDetailPage from "./pages/MovieDetailPage";
 import ScreeningsPage from "./pages/ScreeningsPage";
 import SeatMapPage from "./pages/SeatMapPage";
 import LoginPage from "./pages/LoginPage";
@@ -19,6 +20,7 @@ createRoot(document.getElementById("root")!).render(
         <Routes>
           <Route path="/" element={<App />}>
             <Route index element={<MoviesPage />} />
+            <Route path="movies/:movieId" element={<MovieDetailPage />} />
             <Route path="movies/:movieId/screenings" element={<ScreeningsPage />} />
             <Route path="screenings/:screeningId/seats" element={<SeatMapPage />} />
             <Route path="bookings/:bookingId/ticket" element={<TicketPage />} />

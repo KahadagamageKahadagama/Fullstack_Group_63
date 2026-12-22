@@ -7,6 +7,7 @@ export interface Movie {
   language: string;
   classification?: string;
   posterUrl?: string;
+  trailerUrl?: string;
   status: "coming_soon" | "now_showing" | "archived";
 }
 
