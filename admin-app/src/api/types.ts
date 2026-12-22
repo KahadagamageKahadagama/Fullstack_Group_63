@@ -23,6 +23,8 @@ export interface Movie {
   genres: string[];
   language: string;
   classification?: string;
+  posterUrl?: string;
+  trailerUrl?: string;
   status: "coming_soon" | "now_showing" | "archived";
 }
 
@@ -33,4 +35,18 @@ export interface StaffUser {
   role: string;
   branchId: string | null;
   isActive: boolean;
+}
+
+export interface TmdbResult {
+  tmdbId: number;
+  title: string;
+  releaseDate: string | null;
+  posterUrl: string | null;
+  synopsis: string;
+}
+export interface TmdbDetails extends TmdbResult {
+  durationMinutes: number;
+  genres: string[];
+  language: string;
+  trailerUrl: string | null;
 }

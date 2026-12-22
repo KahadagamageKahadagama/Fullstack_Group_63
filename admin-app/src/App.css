@@ -14,3 +14,9 @@
 .data-table th, .data-table td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #2a2d35; }
 .data-table button { margin-right: 0.4rem; padding: 0.25rem 0.6rem; background: #1a1d24; color: #e6e6e6; border: 1px solid #3a3f4b; border-radius: 4px; cursor: pointer; }
 .error { color: #ff6b6b; }
+.tmdb-panel { background: #1a1d24; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; }
+.tmdb-results { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
+.tmdb-result { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem; background: #0f1115; border-radius: 6px; }
+.tmdb-result img { width: 40px; height: 60px; object-fit: cover; border-radius: 4px; }
+.tmdb-result div { flex: 1; }
+.tmdb-result p { margin: 0; color: #8b93a0; font-size: 0.85rem; }

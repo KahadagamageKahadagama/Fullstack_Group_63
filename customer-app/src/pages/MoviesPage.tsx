@@ -11,7 +11,7 @@ function PosterCard({ movie }: { movie: Movie }) {
   return (
     <Link to={`/movies/${movie._id}/screenings`} className="poster-card">
       <div className="poster-art">
-        <span>{initials(movie.title)}</span>
+        {movie.posterUrl ? <img src={movie.posterUrl} alt={movie.title} /> : <span>{initials(movie.title)}</span>}
       </div>
       <div className="poster-meta">
         <h3>{movie.title}</h3>

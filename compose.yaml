@@ -27,6 +27,7 @@ services:
       CORS_ORIGINS: http://localhost:3000,http://localhost:3001,http://localhost:3002
       EMAIL_USER: ${EMAIL_USER}
       EMAIL_APP_PASSWORD: ${EMAIL_APP_PASSWORD}
+      TMDB_READ_TOKEN: ${TMDB_READ_TOKEN}
     command: sh -c "npm install && npm run dev"
     depends_on:
       - mongo

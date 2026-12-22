@@ -139,3 +139,5 @@
 /* Aisle gaps between seat blocks */
 .seat-cell { display: flex; align-items: center; }
 .aisle-gap { width: 1.1rem; display: inline-block; }
+
+.poster-art img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }

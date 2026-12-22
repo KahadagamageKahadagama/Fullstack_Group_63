@@ -6,6 +6,7 @@ const { authenticate, authorize } = require("../middleware/auth");
 const pick = require("../utils/pick");
 const isId = require("../utils/isId");
 const sendWriteError = require("../utils/sendWriteError");
+const tmdbService = require("../services/tmdbService");
 
 const router = express.Router();
 
@@ -15,7 +16,31 @@ const MOVIE_FIELDS = [
   "releaseDate", "posterUrl", "trailerUrl", "status", "tmdbId",
 ];
 
-// Public: customers browse the catalogue
+// Admin-only: search TMDB for movies to import. Nothing is saved here -
+// this just returns candidates for the admin to review.
+router.get("/tmdb/search", authenticate, authorize(ROLES.ADMIN), async (req, res) => {
+  const { query } = req.query;
+  if (typeof query !== "string" || !query.trim()) {
+    return res.status(400).json({ message: "A search query is required" });
+  }
+  try {
+    const results = await tmdbService.search(query.trim());
+    res.json(results);
+  } catch (err) {
+    res.status(502).json({ message: err.message });
+  }
+});
+
+// Admin-only: fetch full TMDB details for one movie (for the import preview)
+router.get("/tmdb/:tmdbId", authenticate, authorize(ROLES.ADMIN), async (req, res) => {
+  try {
+    const details = await tmdbService.getDetails(req.params.tmdbId);
+    res.json(details);
+  } catch (err) {
+    res.status(502).json({ message: err.message });
+  }
+});
+
 router.get("/", async (req, res) => {
   const filter = { status: { $ne: "archived" } };
   if (typeof req.query.status === "string" && STATUSES.includes(req.query.status)) {
@@ -31,7 +56,6 @@ router.get("/:id", async (req, res) => {
   res.json(movie);
 });
 
-// Head office (admin) manages the catalogue
 router.post("/", authenticate, authorize(ROLES.ADMIN), async (req, res) => {
   try {
     const movie = await Movie.create(pick(req.body, MOVIE_FIELDS));
