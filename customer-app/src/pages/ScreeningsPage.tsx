@@ -46,13 +46,23 @@ export default function ScreeningsPage() {
   return (
     <div>
       <h1>Showtimes</h1>
-      <label className="branch-select">
-        Branch
-        <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-          <option value="">All branches</option>
-          {branches.map((b) => <option key={b._id} value={b._id}>{b.name} ({b.city})</option>)}
-        </select>
-      </label>
+
+      <h2 className="rack-title">Branch</h2>
+      <div className="branch-pills">
+        <button className={branchId === "" ? "branch-pill active" : "branch-pill"} onClick={() => setBranchId("")}>
+          All branches
+        </button>
+        {branches.map((b) => (
+          <button
+            key={b._id}
+            className={branchId === b._id ? "branch-pill active" : "branch-pill"}
+            onClick={() => setBranchId(b._id)}
+          >
+            <strong>{b.name}</strong>
+            <span>{b.city}</span>
+          </button>
+        ))}
+      </div>
 
       <div className="date-pills">
         {days.map(([key, date]) => (

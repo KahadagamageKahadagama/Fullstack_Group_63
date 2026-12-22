@@ -33,3 +33,12 @@
 .checkout-panel input { padding: 0.4rem; border-radius: 4px; border: 1px solid #3a3f4b; background: #0f1115; color: #e6e6e6; }
 .checkout-panel button { padding: 0.5rem 1rem; background: #3ccf6e; color: #0f1115; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
 .checkout-panel button:disabled { background: #555; cursor: not-allowed; }
+.aud-form { max-width: 560px; }
+.hint { font-size: 0.85rem; color: #8b93a0; margin: 0.3rem 0 1rem; }
+.row-editor { display: grid; grid-template-columns: 70px 70px 1fr 1fr auto; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+.row-editor input, .row-editor select { padding: 0.4rem; border-radius: 4px; border: 1px solid #3a3f4b; background: #0f1115; color: #e6e6e6; }
+.row-label-input { text-transform: uppercase; }
+.remove-row { background: transparent; color: #ff6b6b; border: 1px solid #ff6b6b; border-radius: 4px; cursor: pointer; padding: 0.3rem 0.5rem; }
+.add-row { background: transparent; color: #3ccf6e; border: 1px solid #3ccf6e; border-radius: 4px; cursor: pointer; padding: 0.4rem 0.8rem; align-self: flex-start; margin-bottom: 1rem; }
+.capacity-preview { font-weight: bold; color: #d4a24c; margin: 0.5rem 0; }
+.success { color: #3ccf6e; }

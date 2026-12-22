@@ -5,6 +5,12 @@ const rowSchema = new mongoose.Schema(
     label: { type: String, required: true, trim: true, uppercase: true, maxlength: 3 },
     seatCount: { type: Number, required: true, min: 1, max: 40 },
     seatClass: { type: String, enum: ["standard", "premium"], default: "standard" },
+    // Visual seat arrangement for this row. "standard" is a plain row;
+    // "center-aisle" splits the row into two blocks with a walkway;
+    // "couples" pairs seats together (e.g. sofa seating) with a gap
+    // between each pair. Purely a rendering concern - seatCount still
+    // counts individual seats either way.
+    layout: { type: String, enum: ["standard", "center-aisle", "couples"], default: "standard" },
   },
   { _id: false }
 );

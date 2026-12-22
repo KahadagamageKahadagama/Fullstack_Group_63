@@ -131,9 +131,8 @@ export default function BoxOfficePage() {
 function groupByRow(seats: Seat[]): Record<string, Seat[]> {
   const rows: Record<string, Seat[]> = {};
   for (const seat of seats) {
-    const rowLabel = seat.label.match(/^[A-Z]+/)?.[0] || "?";
-    if (!rows[rowLabel]) rows[rowLabel] = [];
-    rows[rowLabel].push(seat);
+    if (!rows[seat.rowLabel]) rows[seat.rowLabel] = [];
+    rows[seat.rowLabel].push(seat);
   }
   return rows;
 }

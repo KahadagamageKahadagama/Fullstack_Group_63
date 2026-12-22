@@ -20,7 +20,11 @@ export interface Movie {
 export interface Auditorium {
   _id: string;
   name: string;
-  rows: { label: string; seatCount: number; seatClass: string }[];
+  type: string;
+  branchId: string;
+  rows: { label: string; seatCount: number; seatClass: "standard" | "premium"; layout: "standard" | "center-aisle" | "couples" }[];
+  capacity: number;
+  isActive: boolean;
 }
 
 export interface Screening {
@@ -34,6 +38,7 @@ export interface Screening {
 
 export interface Seat {
   label: string;
+  rowLabel: string;
   seatClass: "standard" | "premium";
   status: "available" | "held" | "held_by_me" | "booked";
 }

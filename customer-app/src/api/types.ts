@@ -32,9 +32,11 @@ export type SeatStatus = "available" | "held" | "held_by_me" | "booked";
 
 export interface Seat {
   label: string;
+  rowLabel: string;
   seatClass: "standard" | "premium";
   status: SeatStatus;
   expiresAt?: string;
+  groupStart?: boolean;
 }
 
 export interface SeatMapResponse {

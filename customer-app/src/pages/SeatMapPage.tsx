@@ -188,16 +188,19 @@ export default function SeatMapPage() {
           {Object.entries(rows).map(([rowLabel, rowSeats]) => (
             <div key={rowLabel} className="seat-row">
               <span className="row-label">{rowLabel}</span>
-              {rowSeats.map((seat) => (
-                <button
+              {rowSeats.map((seat, idx) => (
+                <span key={seat.label} className="seat-cell">
+                  {seat.groupStart && idx !== 0 && <span className="aisle-gap" />}
+                  <button
                   key={seat.label}
-                  className={`seat seat-${seat.status} seat-${seat.seatClass}`}
-                  disabled={seat.status === "booked" || seat.status === "held"}
-                  onClick={() => (seat.status === "held_by_me" ? releaseSeat(seat.label) : holdSeat(seat.label))}
-                  title={`${seat.label} (${seat.seatClass})`}
-                >
-                  {seat.label}
-                </button>
+                    className={`seat seat-${seat.status} seat-${seat.seatClass}`}
+                    disabled={seat.status === "booked" || seat.status === "held"}
+                    onClick={() => (seat.status === "held_by_me" ? releaseSeat(seat.label) : holdSeat(seat.label))}
+                    title={`${seat.label} (${seat.seatClass})`}
+                  >
+                    {seat.label}
+                  </button>
+                </span>
               ))}
             </div>
           ))}
@@ -261,9 +264,8 @@ export default function SeatMapPage() {
 function groupByRow(seats: Seat[]): Record<string, Seat[]> {
   const rows: Record<string, Seat[]> = {};
   for (const seat of seats) {
-    const rowLabel = seat.label.match(/^[A-Z]+/)?.[0] || "?";
-    if (!rows[rowLabel]) rows[rowLabel] = [];
-    rows[rowLabel].push(seat);
+    if (!rows[seat.rowLabel]) rows[seat.rowLabel] = [];
+    rows[seat.rowLabel].push(seat);
   }
   return rows;
 }

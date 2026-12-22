@@ -12,6 +12,7 @@ export default function NavBar() {
             {(user.role === "ticketing" || user.role === "admin") && <Link to="/ticketing">Ticketing</Link>}
             {(user.role === "ticketing" || user.role === "admin") && <Link to="/box-office">Box Office</Link>}
             {(user.role === "branch_manager" || user.role === "admin") && <Link to="/screenings">Screenings</Link>}
+            {(user.role === "branch_manager" || user.role === "admin") && <Link to="/auditoriums">Auditoriums</Link>}
             <span>{user.name} ({user.role})</span>
             <button onClick={logout}>Log out</button>
           </>
