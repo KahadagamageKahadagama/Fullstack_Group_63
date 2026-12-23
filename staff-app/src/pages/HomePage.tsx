@@ -3,6 +3,6 @@ import { useAuth } from "../context/AuthContext";
 
 export default function HomePage() {
   const { user } = useAuth();
-  if (user?.role === "branch_manager") return <Navigate to="/screenings" replace />;
+  if (user?.role === "branch_manager") return <Navigate to="/dashboard" replace />;
   return <Navigate to="/ticketing" replace />;
 }

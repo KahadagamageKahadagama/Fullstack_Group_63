@@ -58,3 +58,22 @@ export interface StaffUser {
   branchId: string | null;
   isActive: boolean;
 }
+
+export interface DashboardScreening {
+  screeningId: string;
+  movieTitle: string;
+  auditoriumName: string;
+  startTime: string;
+  capacity: number;
+  seatsSold: number;
+  occupancyPct: number;
+  revenue: number;
+}
+
+export interface DashboardData {
+  todayCount: number;
+  upcomingCount: number;
+  weekBookingsCount: number;
+  weekRevenue: number;
+  screenings: DashboardScreening[];
+}

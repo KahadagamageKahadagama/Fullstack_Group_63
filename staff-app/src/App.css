@@ -102,3 +102,12 @@
 .screening-card span { font-size: 0.8rem; color: #8b93a0; }
 .screening-card-price { color: #d4a24c !important; }
 .success { color: #3ccf6e; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.stat-card { background: #1a1d24; border: 1px solid #2a2f38; border-radius: 10px; padding: 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.stat-value { font-size: 1.8rem; font-weight: 700; color: #e6e6e6; }
+.stat-label { font-size: 0.8rem; color: #8b93a0; }
+.stat-card-accent { border-color: #d4a24c; }
+.stat-card-accent .stat-value { color: #d4a24c; }
+.occupancy-bar { width: 100px; height: 6px; background: #2a2f38; border-radius: 3px; overflow: hidden; margin-bottom: 0.2rem; }
+.occupancy-fill { height: 100%; background: #c81e3a; }
+.occupancy-label { font-size: 0.75rem; color: #8b93a0; }
