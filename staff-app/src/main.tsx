@@ -12,6 +12,7 @@ import TicketingPage from "./pages/TicketingPage";
 import BoxOfficePage from "./pages/BoxOfficePage";
 import ScreeningsPage from "./pages/ScreeningsPage";
 import AuditoriumsPage from "./pages/AuditoriumsPage";
+import StaffPage from "./pages/StaffPage";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -28,6 +29,7 @@ createRoot(document.getElementById("root")!).render(
               <Route element={<RequireRole roles={["branch_manager", "admin"]} />}>
                 <Route path="screenings" element={<ScreeningsPage />} />
                 <Route path="auditoriums" element={<AuditoriumsPage />} />
+                <Route path="staff" element={<StaffPage />} />
               </Route>
             </Route>
             <Route path="login" element={<LoginPage />} />

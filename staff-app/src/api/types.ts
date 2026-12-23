@@ -49,3 +49,12 @@ export interface SeatMapResponse {
   auditorium: { name: string; type: string };
   seats: Seat[];
 }
+
+export interface StaffUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  branchId: string | null;
+  isActive: boolean;
+}
