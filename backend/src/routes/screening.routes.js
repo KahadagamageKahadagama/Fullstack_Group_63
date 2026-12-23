@@ -2,6 +2,7 @@ const express = require("express");
 const Screening = require("../models/Screening");
 const Movie = require("../models/Movie");
 const Auditorium = require("../models/Auditorium");
+const Booking = require("../models/Booking");
 const { ROLES } = require("../constants/roles");
 const { authenticate, authorize, branchScope } = require("../middleware/auth");
 const loadBranchResource = require("../middleware/loadBranchResource");
@@ -12,7 +13,7 @@ const router = express.Router();
 
 const MANAGE_ROLES = [ROLES.ADMIN, ROLES.BRANCH_MANAGER];
 const CLEANING_BUFFER_MINUTES = 15;
-const SRI_LANKA_OFFSET = "+05:30"; // "?date=" filters are read as Sri Lanka local days
+const SRI_LANKA_OFFSET = "+05:30";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function parseDate(value) {
@@ -28,7 +29,6 @@ function pricesAreValid(auditorium, prices) {
   return true;
 }
 
-// Is another scheduled screening using this auditorium at an overlapping time?
 function findClash(auditoriumId, startTime, endTime, excludeId) {
   const query = {
     auditoriumId,
@@ -47,7 +47,6 @@ function withDetails(query) {
     .populate("branchId", "name city");
 }
 
-// Public: upcoming scheduled screenings. Filters: movieId, branchId, date=YYYY-MM-DD
 router.get("/", async (req, res) => {
   const filter = { status: "scheduled" };
   if (isId(req.query.movieId)) filter.movieId = req.query.movieId;
@@ -59,7 +58,7 @@ router.get("/", async (req, res) => {
     const dayStart = new Date(`${req.query.date}T00:00:00${SRI_LANKA_OFFSET}`);
     if (!Number.isNaN(dayStart.getTime())) {
       filter.startTime = {
-        $gte: new Date(Math.max(dayStart.getTime(), now)), // never list screenings that already started
+        $gte: new Date(Math.max(dayStart.getTime(), now)),
         $lt: new Date(dayStart.getTime() + DAY_MS),
       };
     }
@@ -74,7 +73,34 @@ router.get("/:id", async (req, res) => {
   res.json(screening);
 });
 
-// Schedule a screening (manager for own branch, or admin)
+// Branch manager / admin: who booked seats for this screening. Shows both
+// registered-user and guest bookings, since Booking records either.
+router.get(
+  "/:id/bookings",
+  authenticate,
+  authorize(...MANAGE_ROLES),
+  loadBranchResource(Screening, "Screening"),
+  async (req, res) => {
+    const bookings = await Booking.find({ screeningId: req.resource._id })
+      .sort("-createdAt")
+      .populate("userId", "name email");
+    res.json(
+      bookings.map((b) => ({
+        _id: b._id,
+        customerName: b.userId ? b.userId.name : b.guestName,
+        customerEmail: b.userId ? b.userId.email : b.guestEmail,
+        isGuest: !b.userId,
+        seatLabels: b.seatLabels,
+        totalAmount: b.totalAmount,
+        status: b.status,
+        paymentReference: b.paymentReference,
+        usedAt: b.usedAt,
+        createdAt: b.createdAt,
+      }))
+    );
+  }
+);
+
 router.post(
   "/",
   authenticate,
@@ -122,7 +148,6 @@ router.post(
   }
 );
 
-// Change time, auditorium or prices (same branch only)
 router.put(
   "/:id",
   authenticate,
@@ -134,7 +159,6 @@ router.put(
       if (screening.status === "cancelled") {
         return res.status(409).json({ message: "A cancelled screening cannot be edited" });
       }
-      // TODO (bookings): restrict changes once the screening has bookings
 
       const start = req.body.startTime !== undefined ? parseDate(req.body.startTime) : screening.startTime;
       if (!start || start <= new Date()) {
@@ -145,7 +169,6 @@ router.put(
       }
       const auditoriumId = req.body.auditoriumId !== undefined ? req.body.auditoriumId : screening.auditoriumId;
 
-      // The auditorium must be in the screening's own branch
       const auditorium = await Auditorium.findOne({ _id: auditoriumId, branchId: screening.branchId, isActive: true });
       if (!auditorium) {
         return res.status(400).json({ message: "Active auditorium not found in this branch" });
@@ -182,7 +205,6 @@ router.patch(
   loadBranchResource(Screening, "Screening"),
   async (req, res) => {
     try {
-      // TODO (bookings): notify affected customers and trigger refunds
       req.resource.status = "cancelled";
       await req.resource.save();
       res.json(req.resource);
@@ -199,7 +221,6 @@ router.delete(
   loadBranchResource(Screening, "Screening"),
   async (req, res) => {
     try {
-      // TODO (bookings): refuse if any booking exists for this screening
       await req.resource.deleteOne();
       res.json({ message: "Screening deleted" });
     } catch (err) {

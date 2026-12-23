@@ -77,3 +77,16 @@ export interface DashboardData {
   weekRevenue: number;
   screenings: DashboardScreening[];
 }
+
+export interface ScreeningBooking {
+  _id: string;
+  customerName: string;
+  customerEmail: string;
+  isGuest: boolean;
+  seatLabels: string[];
+  totalAmount: number;
+  status: "confirmed" | "cancelled";
+  paymentReference: string;
+  usedAt: string | null;
+  createdAt: string;
+}

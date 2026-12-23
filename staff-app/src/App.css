@@ -111,3 +111,9 @@
 .occupancy-bar { width: 100px; height: 6px; background: #2a2f38; border-radius: 3px; overflow: hidden; margin-bottom: 0.2rem; }
 .occupancy-fill { height: 100%; background: #c81e3a; }
 .occupancy-label { font-size: 0.75rem; color: #8b93a0; }
+.back-link { display: inline-block; margin-bottom: 1rem; color: #8b93a0; text-decoration: none; }
+.back-link:hover { color: #e6e6e6; }
+.row-link { color: #e6e6e6; text-decoration: none; border-bottom: 1px dotted #8b93a0; }
+.row-link:hover { color: #d4a24c; }
+.guest-tag { font-size: 0.7rem; padding: 0.1rem 0.4rem; background: rgba(212,162,76,0.15); color: #d4a24c; border-radius: 4px; margin-left: 0.3rem; }
+.hint-inline { font-size: 0.78rem; color: #8b93a0; }

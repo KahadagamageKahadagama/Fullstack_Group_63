@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { apiRequest, ApiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import type { Movie, Auditorium, Screening } from "../api/types";
@@ -113,7 +114,7 @@ export default function ScreeningsPage() {
             const aud = typeof s.auditoriumId === "object" ? s.auditoriumId.name : s.auditoriumId;
             return (
               <tr key={s._id}>
-                <td>{movie}</td>
+                <td><Link to={`/screenings/${s._id}/bookings`} className="row-link">{movie}</Link></td>
                 <td>{aud}</td>
                 <td>{new Date(s.startTime).toLocaleString()}</td>
                 <td>{s.status}</td>
