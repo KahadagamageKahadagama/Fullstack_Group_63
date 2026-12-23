@@ -90,3 +90,12 @@ export interface ScreeningBooking {
   usedAt: string | null;
   createdAt: string;
 }
+
+export interface Branch {
+  _id: string;
+  name: string;
+  city: string;
+  address: string;
+  phone?: string;
+  isActive: boolean;
+}

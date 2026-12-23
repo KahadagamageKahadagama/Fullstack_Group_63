@@ -15,6 +15,7 @@ import ScreeningBookingsPage from "./pages/ScreeningBookingsPage";
 import AuditoriumsPage from "./pages/AuditoriumsPage";
 import StaffPage from "./pages/StaffPage";
 import DashboardPage from "./pages/DashboardPage";
+import BranchProfilePage from "./pages/BranchProfilePage";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -34,6 +35,7 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="screenings/:screeningId/bookings" element={<ScreeningBookingsPage />} />
                 <Route path="auditoriums" element={<AuditoriumsPage />} />
                 <Route path="staff" element={<StaffPage />} />
+                <Route path="branch" element={<BranchProfilePage />} />
               </Route>
             </Route>
             <Route path="login" element={<LoginPage />} />

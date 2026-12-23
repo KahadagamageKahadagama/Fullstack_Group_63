@@ -1,8 +1,6 @@
 * { box-sizing: border-box; }
 .app { display: flex; flex-direction: column; min-height: 100vh; }
-.navbar { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; background: #1a1d24; }
 .navbar .brand { color: #fff; text-decoration: none; font-weight: bold; font-size: 1.2rem; }
-.nav-links { display: flex; gap: 1rem; align-items: center; }
 .nav-links a, .nav-links button { color: #e6e6e6; background: none; border: none; cursor: pointer; text-decoration: none; font: inherit; }
 .content { padding: 1.5rem; max-width: 640px; margin: 0 auto; width: 100%; }
 .auth-form { display: flex; flex-direction: column; gap: 0.5rem; max-width: 400px; }
@@ -117,3 +115,21 @@
 .row-link:hover { color: #d4a24c; }
 .guest-tag { font-size: 0.7rem; padding: 0.1rem 0.4rem; background: rgba(212,162,76,0.15); color: #d4a24c; border-radius: 4px; margin-left: 0.3rem; }
 .hint-inline { font-size: 0.78rem; color: #8b93a0; }
+.branch-readonly { background: #1a1d24; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; }
+.branch-readonly p { margin: 0.3rem 0; }
+.app-shell { display: flex; flex-direction: column; min-height: 100vh; }
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 1.5rem; background: #1a1d24; border-bottom: 1px solid #2a2f38; }
+.topbar .brand { font-weight: bold; font-size: 1.1rem; }
+.topbar-right { display: flex; gap: 1rem; align-items: center; }
+.topbar-right button { background: none; border: none; color: #e6e6e6; cursor: pointer; }
+
+.app-body { display: flex; flex: 1; }
+.sidebar { width: 230px; flex-shrink: 0; background: #14171c; border-right: 1px solid #2a2f38; padding: 1.2rem 0; }
+.sidebar-group { margin-bottom: 1.5rem; padding: 0 1rem; }
+.sidebar-group h4 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: #8b93a0; margin: 0 0 0.5rem; }
+.sidebar-link { display: block; padding: 0.4rem 0.5rem; border-radius: 6px; color: #d0d3d8; text-decoration: none; font-size: 0.9rem; margin-bottom: 0.1rem; }
+.sidebar-link:hover { background: #1f242c; }
+.sidebar-link.active { background: #c81e3a; color: #fff; }
+.sidebar-link-soon { display: flex; justify-content: space-between; padding: 0.4rem 0.5rem; color: #5a5f68; font-size: 0.9rem; cursor: default; }
+.sidebar-link-soon em { font-style: normal; font-size: 0.68rem; background: #2a2f38; padding: 0.1rem 0.4rem; border-radius: 4px; }
+.content { flex: 1; padding: 1.5rem; max-width: 1000px; }
