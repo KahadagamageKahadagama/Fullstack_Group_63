@@ -21,11 +21,12 @@ export interface Movie {
   synopsis?: string;
   durationMinutes: number;
   genres: string[];
+  cast?: string[];
   language: string;
   classification?: string;
   posterUrl?: string;
   trailerUrl?: string;
-  status: "coming_soon" | "now_showing" | "archived";
+  status: "coming_soon" | "now_showing" | "archived"; 
 }
 
 export interface StaffUser {

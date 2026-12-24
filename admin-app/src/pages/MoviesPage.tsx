@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { apiRequest, ApiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
-import type { Movie, TmdbResult } from "../api/types";
+import type { Movie, TmdbResult, TmdbDetails } from "../api/types";
 
 const EMPTY_FORM = {
-  title: "", durationMinutes: "", genres: "", classification: "",
+  title: "", durationMinutes: "", genres: "", cast: "", classification: "",
   status: "coming_soon" as Movie["status"], posterUrl: "", synopsis: "", trailerUrl: "",
 };
 
@@ -32,6 +32,7 @@ export default function MoviesPage() {
       title: movie.title,
       durationMinutes: String(movie.durationMinutes),
       genres: movie.genres.join(", "),
+      cast: (movie.cast || []).join(", "),
       classification: movie.classification || "",
       status: movie.status,
       posterUrl: movie.posterUrl || "",
@@ -63,11 +64,12 @@ export default function MoviesPage() {
     setImporting(tmdbId);
     setError("");
     try {
-      const details = await apiRequest<import("../api/types").TmdbDetails>(`/movies/tmdb/${tmdbId}`, { token });
+      const details = await apiRequest<TmdbDetails>(`/movies/tmdb/${tmdbId}`, { token });
       setForm({
         title: details.title,
         durationMinutes: String(details.durationMinutes),
         genres: details.genres.join(", "),
+        cast: "",
         classification: "",
         status: "coming_soon",
         posterUrl: details.posterUrl || "",
@@ -90,6 +92,7 @@ export default function MoviesPage() {
       title: form.title,
       durationMinutes: Number(form.durationMinutes),
       genres: form.genres.split(",").map((g) => g.trim()).filter(Boolean),
+      cast: form.cast.split(",").map((c) => c.trim()).filter(Boolean),
       classification: form.classification,
       status: form.status,
       posterUrl: form.posterUrl,
@@ -157,6 +160,7 @@ export default function MoviesPage() {
           required
         />
         <input placeholder="Genres (comma separated)" value={form.genres} onChange={(e) => setForm({ ...form, genres: e.target.value })} />
+        <input placeholder="Cast (comma separated)" value={form.cast} onChange={(e) => setForm({ ...form, cast: e.target.value })} />
         <input placeholder="Classification (PG, 18, ...)" value={form.classification} onChange={(e) => setForm({ ...form, classification: e.target.value })} />
         <input placeholder="Poster URL" value={form.posterUrl} onChange={(e) => setForm({ ...form, posterUrl: e.target.value })} />
         <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Movie["status"] })}>

@@ -4,6 +4,7 @@ export interface Movie {
   synopsis?: string;
   durationMinutes: number;
   genres: string[];
+  cast?: string[];
   language: string;
   classification?: string;
   posterUrl?: string;
@@ -65,4 +66,18 @@ export interface Booking {
   createdAt: string;
   guestName?: string | null;
   guestEmail?: string | null;
+}
+
+export interface Review {
+  _id: string;
+  rating: number;
+  comment?: string;
+  reviewerName: string;
+  createdAt: string;
+}
+
+export interface MovieReviewsResponse {
+  average: number | null;
+  count: number;
+  reviews: Review[];
 }

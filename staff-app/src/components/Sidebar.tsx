@@ -23,7 +23,10 @@ const GROUPS: NavGroup[] = [
   },
   {
     title: "Branch Management",
-    items: [{ label: "Staff & Workforce", path: "/staff", roles: ["branch_manager", "admin"] }],
+    items: [
+      { label: "Staff & Workforce", path: "/staff", roles: ["branch_manager", "admin"] },
+      { label: "Reviews & Moderation", path: "/reviews", roles: ["branch_manager", "admin"] },
+    ],
   },
   {
     title: "Business & Finance",

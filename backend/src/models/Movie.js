@@ -11,8 +11,9 @@ const movieSchema = new mongoose.Schema(
     synopsis: { type: String, trim: true, maxlength: 2000 },
     durationMinutes: { type: Number, required: true, min: 1, max: 600 },
     genres: [{ type: String, trim: true }],
+    cast: [{ type: String, trim: true }],
     language: { type: String, trim: true, default: "English" },
-    classification: { type: String, trim: true }, // e.g. U, PG, A
+    classification: { type: String, trim: true },
     releaseDate: { type: Date },
     posterUrl: { type: String, trim: true, validate: httpUrl },
     trailerUrl: { type: String, trim: true, validate: httpUrl },
@@ -21,7 +22,7 @@ const movieSchema = new mongoose.Schema(
       enum: ["coming_soon", "now_showing", "archived"],
       default: "coming_soon",
     },
-    tmdbId: { type: Number }, 
+    tmdbId: { type: Number },
   },
   { timestamps: true }
 );

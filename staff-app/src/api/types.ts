@@ -117,3 +117,14 @@ export interface RevenueData {
   daily: RevenueDay[];
   topMovies: RevenueMovie[];
 }
+
+export interface BranchReview {
+  _id: string;
+  movieTitle: string;
+  reviewerName: string;
+  reviewerEmail: string;
+  rating: number;
+  comment?: string;
+  isHidden: boolean;
+  createdAt: string;
+}
