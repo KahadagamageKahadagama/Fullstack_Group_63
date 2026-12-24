@@ -1,6 +1,7 @@
 const express = require("express");
 const Screening = require("../models/Screening");
 const Booking = require("../models/Booking");
+const Branch = require("../models/Branch");
 const { authenticate, authorize, branchScope } = require("../middleware/auth");
 const { ROLES } = require("../constants/roles");
 const isId = require("../utils/isId");
@@ -75,8 +76,6 @@ router.get(
   }
 );
 
-// Detailed revenue breakdown: daily totals + top movies over a chosen
-// window (capped at 90 days to keep the query bounded).
 router.get(
   "/:branchId/revenue",
   authenticate,
@@ -119,5 +118,55 @@ router.get(
     res.json({ days, totalRevenue, totalBookings: bookings.length, daily, topMovies });
   }
 );
+
+// Admin-only: head-office view across every branch. Same shape of
+// calculation as the single-branch revenue endpoint, just grouped by
+// branch instead of by movie, so admin-app can reuse familiar patterns.
+router.get("/admin/overview", authenticate, authorize(ROLES.ADMIN), async (req, res) => {
+  const days = Math.min(90, Math.max(1, Number(req.query.days) || 30));
+  const since = new Date(Date.now() - days * DAY_MS);
+
+  const branches = await Branch.find({ isActive: true }).sort("name");
+  const screenings = await Screening.find({}, "branchId");
+  const branchByScreening = new Map(screenings.map((s) => [String(s._id), String(s.branchId)]));
+
+  const bookings = await Booking.find({ status: "confirmed", createdAt: { $gte: since } }).populate({
+    path: "screeningId",
+    select: "branchId movieId",
+    populate: { path: "movieId", select: "title" },
+  });
+
+  const branchMap = new Map(branches.map((b) => [String(b._id), { branchId: b._id, branchName: b.name, revenue: 0, bookings: 0 }]));
+  const movieMap = new Map();
+  let totalRevenue = 0;
+
+  for (const b of bookings) {
+    const branchId = b.screeningId ? String(b.screeningId.branchId) : branchByScreening.get(String(b.screeningId));
+    const entry = branchMap.get(branchId);
+    if (entry) {
+      entry.revenue += b.totalAmount;
+      entry.bookings += 1;
+    }
+    totalRevenue += b.totalAmount;
+
+    const movieTitle = b.screeningId?.movieId?.title || "Unknown";
+    const movieEntry = movieMap.get(movieTitle) || { movieTitle, revenue: 0, seatsSold: 0 };
+    movieEntry.revenue += b.totalAmount;
+    movieEntry.seatsSold += b.seatLabels.length;
+    movieMap.set(movieTitle, movieEntry);
+  }
+
+  const branchPerformance = [...branchMap.values()].sort((a, b) => b.revenue - a.revenue);
+  const topMovies = [...movieMap.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 5);
+
+  res.json({
+    days,
+    totalRevenue,
+    totalBookings: bookings.length,
+    branchCount: branches.length,
+    branchPerformance,
+    topMovies,
+  });
+});
 
 module.exports = router;

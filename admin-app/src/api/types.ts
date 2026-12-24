@@ -50,3 +50,23 @@ export interface TmdbDetails extends TmdbResult {
   language: string;
   trailerUrl: string | null;
 }
+
+export interface BranchPerformance {
+  branchId: string;
+  branchName: string;
+  revenue: number;
+  bookings: number;
+}
+export interface PerformanceMovie {
+  movieTitle: string;
+  revenue: number;
+  seatsSold: number;
+}
+export interface PerformanceData {
+  days: number;
+  totalRevenue: number;
+  totalBookings: number;
+  branchCount: number;
+  branchPerformance: BranchPerformance[];
+  topMovies: PerformanceMovie[];
+}
