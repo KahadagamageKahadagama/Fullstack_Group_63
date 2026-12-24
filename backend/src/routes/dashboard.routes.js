@@ -35,7 +35,6 @@ router.get(
 
     const todayCount = upcoming.filter((s) => s.startTime <= todayEnd).length;
 
-    // Seats sold + revenue per upcoming screening
     const screeningIds = upcoming.map((s) => s._id);
     const perScreening = await Booking.aggregate([
       { $match: { screeningId: { $in: screeningIds }, status: "confirmed" } },
@@ -73,6 +72,51 @@ router.get(
       weekRevenue: week.revenue,
       screenings,
     });
+  }
+);
+
+// Detailed revenue breakdown: daily totals + top movies over a chosen
+// window (capped at 90 days to keep the query bounded).
+router.get(
+  "/:branchId/revenue",
+  authenticate,
+  authorize(ROLES.BRANCH_MANAGER, ROLES.ADMIN),
+  branchScope((req) => req.params.branchId),
+  async (req, res) => {
+    if (!isId(req.params.branchId)) return res.status(400).json({ message: "Invalid branch id" });
+    const branchId = req.params.branchId;
+    const days = Math.min(90, Math.max(1, Number(req.query.days) || 30));
+    const since = new Date(Date.now() - days * DAY_MS);
+
+    const screeningIds = await Screening.find({ branchId }).distinct("_id");
+    const bookings = await Booking.find({
+      screeningId: { $in: screeningIds },
+      status: "confirmed",
+      createdAt: { $gte: since },
+    }).populate({ path: "screeningId", select: "movieId", populate: { path: "movieId", select: "title" } });
+
+    const dailyMap = new Map();
+    const movieMap = new Map();
+
+    for (const b of bookings) {
+      const dayKey = b.createdAt.toISOString().slice(0, 10);
+      const dayEntry = dailyMap.get(dayKey) || { date: dayKey, revenue: 0, bookings: 0 };
+      dayEntry.revenue += b.totalAmount;
+      dayEntry.bookings += 1;
+      dailyMap.set(dayKey, dayEntry);
+
+      const movieTitle = b.screeningId?.movieId?.title || "Unknown";
+      const movieEntry = movieMap.get(movieTitle) || { movieTitle, revenue: 0, seatsSold: 0 };
+      movieEntry.revenue += b.totalAmount;
+      movieEntry.seatsSold += b.seatLabels.length;
+      movieMap.set(movieTitle, movieEntry);
+    }
+
+    const daily = [...dailyMap.values()].sort((a, b) => a.date.localeCompare(b.date));
+    const topMovies = [...movieMap.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 5);
+    const totalRevenue = bookings.reduce((sum, b) => sum + b.totalAmount, 0);
+
+    res.json({ days, totalRevenue, totalBookings: bookings.length, daily, topMovies });
   }
 );
 

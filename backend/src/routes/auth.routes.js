@@ -59,4 +59,23 @@ router.get("/me", authenticate, async (req, res) => {
   res.json({ id: user._id, name: user.name, email: user.email, role: user.role, branchId: user.branchId });
 });
 
+// Any logged-in account (customer or staff) changes their own password.
+router.patch("/password", authenticate, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword || newPassword.length < 8) {
+      return res.status(400).json({ message: "Current password and a new password of 8+ characters are required" });
+    }
+    const user = await User.findById(req.user.id).select("+passwordHash");
+    const valid = user && (await bcrypt.compare(currentPassword, user.passwordHash));
+    if (!valid) return res.status(401).json({ message: "Current password is incorrect" });
+
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    await user.save();
+    res.json({ message: "Password updated" });
+  } catch {
+    res.status(500).json({ message: "Could not update password" });
+  }
+});
+
 module.exports = router;

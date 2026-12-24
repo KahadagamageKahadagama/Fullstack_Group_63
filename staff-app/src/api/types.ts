@@ -99,3 +99,21 @@ export interface Branch {
   phone?: string;
   isActive: boolean;
 }
+
+export interface RevenueDay {
+  date: string;
+  revenue: number;
+  bookings: number;
+}
+export interface RevenueMovie {
+  movieTitle: string;
+  revenue: number;
+  seatsSold: number;
+}
+export interface RevenueData {
+  days: number;
+  totalRevenue: number;
+  totalBookings: number;
+  daily: RevenueDay[];
+  topMovies: RevenueMovie[];
+}

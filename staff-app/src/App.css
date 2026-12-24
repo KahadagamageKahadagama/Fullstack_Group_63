@@ -133,3 +133,10 @@
 .sidebar-link-soon { display: flex; justify-content: space-between; padding: 0.4rem 0.5rem; color: #5a5f68; font-size: 0.9rem; cursor: default; }
 .sidebar-link-soon em { font-style: normal; font-size: 0.68rem; background: #2a2f38; padding: 0.1rem 0.4rem; border-radius: 4px; }
 .content { flex: 1; padding: 1.5rem; max-width: 1000px; }
+.range-pills { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; }
+.range-pill { padding: 0.4rem 0.9rem; border-radius: 999px; background: #1a1d24; border: 1px solid #2a2f38; color: #8b93a0; cursor: pointer; font-size: 0.85rem; }
+.range-pill.active { border-color: #c81e3a; background: rgba(200,30,58,0.15); color: #e6e6e6; }
+.revenue-chart { display: flex; align-items: flex-end; gap: 0.4rem; height: 160px; margin: 1rem 0 2rem; padding: 0.5rem; background: #14171c; border-radius: 8px; overflow-x: auto; }
+.revenue-bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 28px; }
+.revenue-bar { width: 18px; background: #c81e3a; border-radius: 3px 3px 0 0; }
+.revenue-bar-label { font-size: 0.6rem; color: #8b93a0; margin-top: 0.3rem; writing-mode: vertical-rl; }
