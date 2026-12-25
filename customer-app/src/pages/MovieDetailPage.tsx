@@ -73,21 +73,8 @@ export default function MovieDetailPage() {
         <p className="movie-meta-line">
           {movie.genres.join(", ")} · {movie.durationMinutes} min · {movie.language}
         </p>
+        {movie.director && <p className="director-line">Directed by <strong>{movie.director}</strong></p>}
         {movie.synopsis && <p className="movie-synopsis">{movie.synopsis}</p>}
-
-        {movie.cast && movie.cast.length > 0 && (
-          <>
-            <h3 className="cast-heading">Cast</h3>
-            <div className="cast-scroll">
-              {movie.cast.map((name) => (
-                <div key={name} className="cast-chip">
-                  <div className="cast-avatar">{name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</div>
-                  <span>{name}</span>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
 
         <div className="movie-detail-actions">
           <Link to={`/movies/${movie._id}/screenings`} className="hero-cta">Book Tickets</Link>
@@ -96,6 +83,27 @@ export default function MovieDetailPage() {
           )}
         </div>
       </div>
+
+      {movie.cast && movie.cast.length > 0 && (
+        <div className="cast-section">
+          <h2>Cast</h2>
+          <div className="cast-scroll">
+            {movie.cast.map((member) => (
+              <div key={member.name} className="cast-chip">
+                {member.photoUrl ? (
+                  <img src={member.photoUrl} alt={member.name} className="cast-avatar-img" />
+                ) : (
+                  <div className="cast-avatar">
+                    {member.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
+                  </div>
+                )}
+                <span className="cast-name">{member.name}</span>
+                {member.character && <span className="cast-role">{member.character}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="reviews-section">
         <h2>Reviews</h2>

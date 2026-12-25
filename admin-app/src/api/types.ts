@@ -15,18 +15,25 @@ export interface Branch {
   isActive: boolean;
 }
 
+export interface CastMember {
+  name: string;
+  character?: string;
+  photoUrl?: string | null;
+}
+
 export interface Movie {
   _id: string;
   title: string;
   synopsis?: string;
   durationMinutes: number;
   genres: string[];
-  cast?: string[];
+  cast?: CastMember[];
+  director?: string;
   language: string;
   classification?: string;
   posterUrl?: string;
   trailerUrl?: string;
-  status: "coming_soon" | "now_showing" | "archived"; 
+  status: "coming_soon" | "now_showing" | "archived";
 }
 
 export interface StaffUser {
@@ -48,26 +55,8 @@ export interface TmdbResult {
 export interface TmdbDetails extends TmdbResult {
   durationMinutes: number;
   genres: string[];
+  cast: CastMember[];
+  director: string;
   language: string;
   trailerUrl: string | null;
-}
-
-export interface BranchPerformance {
-  branchId: string;
-  branchName: string;
-  revenue: number;
-  bookings: number;
-}
-export interface PerformanceMovie {
-  movieTitle: string;
-  revenue: number;
-  seatsSold: number;
-}
-export interface PerformanceData {
-  days: number;
-  totalRevenue: number;
-  totalBookings: number;
-  branchCount: number;
-  branchPerformance: BranchPerformance[];
-  topMovies: PerformanceMovie[];
 }

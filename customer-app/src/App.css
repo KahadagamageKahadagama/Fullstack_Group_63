@@ -223,7 +223,7 @@
 .movie-detail-poster { width: 240px; flex-shrink: 0; }
 .movie-detail-poster img { width: 100%; border-radius: 10px; }
 .poster-art-large { aspect-ratio: 2/3; border-radius: 10px; background: linear-gradient(160deg, var(--surface-2), #2a2033); display: flex; align-items: center; justify-content: center; font-family: "Playfair Display", serif; font-size: 2.5rem; color: var(--gold); border: 1px solid var(--border); }
-.movie-detail-info { flex: 1; min-width: 280px; }
+.movie-detail-info { flex: 1; min-width: 0; width: 100%; }
 .movie-detail-header { display: flex; gap: 0.6rem; align-items: center; margin-bottom: 0.75rem; }
 .status-pill { padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
 .status-now_showing { background: rgba(60,207,110,0.15); color: #3ccf6e; }
@@ -235,19 +235,26 @@
 .trailer-link { color: var(--gold); text-decoration: none; border-bottom: 1px solid var(--gold); }
 .rating-pill { padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(212,162,76,0.15); color: var(--gold); font-size: 0.8rem; font-weight: 600; }
 
-.cast-heading { margin-top: 1.5rem; }
+.director-line { color: var(--muted); margin: -0.5rem 0 1rem; font-size: 0.95rem; }
+.director-line strong { color: var(--text); }
+
+.cast-section { width: 100%; margin-top: 2rem; }
 .cast-scroll {
   display: flex;
-  gap: 1rem;
+  gap: 1.25rem;
   overflow-x: auto;
-  padding-bottom: 0.5rem;
+  padding-bottom: 0.75rem;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  width: 100%;
 }
 .cast-scroll::-webkit-scrollbar { display: none; }
-.cast-chip { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; flex-shrink: 0; width: 80px; text-align: center; }
-.cast-avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--gold); }
-.cast-chip span { font-size: 0.75rem; color: var(--muted); }
+.cast-chip { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; flex-shrink: 0; width: 100px; text-align: center; }
+.cast-avatar, .cast-avatar-img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
+.cast-avatar { background: var(--surface-2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--gold); }
+.cast-avatar-img { border: 2px solid var(--border); }
+.cast-name { font-size: 0.8rem; font-weight: 600; color: var(--text); line-height: 1.2; }
+.cast-role { font-size: 0.72rem; color: var(--muted); }
 
 .reviews-section { width: 100%; margin-top: 2.5rem; border-top: 1px solid var(--border); padding-top: 1.5rem; }
 .review-form { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; margin-bottom: 1.5rem; max-width: 420px; }

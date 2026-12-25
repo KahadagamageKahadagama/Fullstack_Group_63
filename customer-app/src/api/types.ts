@@ -4,7 +4,8 @@ export interface Movie {
   synopsis?: string;
   durationMinutes: number;
   genres: string[];
-  cast?: string[];
+  cast?: CastMember[];
+  director?: string;
   language: string;
   classification?: string;
   posterUrl?: string;
@@ -80,4 +81,10 @@ export interface MovieReviewsResponse {
   average: number | null;
   count: number;
   reviews: Review[];
+}
+
+export interface CastMember {
+  name: string;
+  character?: string;
+  photoUrl?: string;
 }

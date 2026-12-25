@@ -52,3 +52,6 @@
 .branch-bar-fill { height: 100%; background: #3ccf6e; }
 .branch-bar-value { font-size: 0.78rem; color: #8b93a0; width: 150px; text-align: right; flex-shrink: 0; }
 .export-btn { padding: 0.5rem 1rem; background: #1a1d24; border: 1px solid #3ccf6e; color: #3ccf6e; border-radius: 6px; cursor: pointer; margin-bottom: 1.5rem; }
+.movie-form-grid { align-items: start; }
+.cast-field-label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; color: #8b93a0; grid-column: 1 / -1; }
+.cast-field-label textarea { padding: 0.5rem; border-radius: 4px; border: 1px solid #3a3f4b; background: #0f1115; color: #e6e6e6; font-family: inherit; resize: vertical; }

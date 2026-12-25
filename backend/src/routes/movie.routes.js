@@ -12,12 +12,10 @@ const router = express.Router();
 
 const STATUSES = ["coming_soon", "now_showing", "archived"];
 const MOVIE_FIELDS = [
-  "title", "synopsis", "durationMinutes", "genres", "language", "classification",
+  "title", "synopsis", "durationMinutes", "genres", "cast", "director", "language", "classification",
   "releaseDate", "posterUrl", "trailerUrl", "status", "tmdbId",
 ];
 
-// Admin-only: search TMDB for movies to import. Nothing is saved here -
-// this just returns candidates for the admin to review.
 router.get("/tmdb/search", authenticate, authorize(ROLES.ADMIN), async (req, res) => {
   const { query } = req.query;
   if (typeof query !== "string" || !query.trim()) {
@@ -31,7 +29,6 @@ router.get("/tmdb/search", authenticate, authorize(ROLES.ADMIN), async (req, res
   }
 });
 
-// Admin-only: fetch full TMDB details for one movie (for the import preview)
 router.get("/tmdb/:tmdbId", authenticate, authorize(ROLES.ADMIN), async (req, res) => {
   try {
     const details = await tmdbService.getDetails(req.params.tmdbId);

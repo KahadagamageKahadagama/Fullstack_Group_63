@@ -2,17 +2,33 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { apiRequest, ApiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
-import type { Movie, TmdbResult, TmdbDetails } from "../api/types";
+import type { Movie, TmdbResult, TmdbDetails, CastMember } from "../api/types";
 
 const EMPTY_FORM = {
-  title: "", durationMinutes: "", genres: "", cast: "", classification: "",
+  title: "", durationMinutes: "", genres: "", castText: "", director: "", classification: "",
   status: "coming_soon" as Movie["status"], posterUrl: "", synopsis: "", trailerUrl: "",
 };
+
+function castToText(cast: CastMember[]) {
+  return cast.map((c) => (c.character ? `${c.name} | ${c.character}` : c.name)).join("\n");
+}
+
+function textToCast(text: string, photoMap: Record<string, string>): CastMember[] {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [name, character] = line.split("|").map((s) => s.trim());
+      return { name, character: character || undefined, photoUrl: photoMap[name] || undefined };
+    });
+}
 
 export default function MoviesPage() {
   const { token } = useAuth();
   const [movies, setMovies] = useState<Movie[]>([]);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [castPhotoMap, setCastPhotoMap] = useState<Record<string, string>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
@@ -28,11 +44,17 @@ export default function MoviesPage() {
 
   function startEdit(movie: Movie) {
     setEditingId(movie._id);
+    const photoMap: Record<string, string> = {};
+    (movie.cast || []).forEach((c) => {
+      if (c.photoUrl) photoMap[c.name] = c.photoUrl;
+    });
+    setCastPhotoMap(photoMap);
     setForm({
       title: movie.title,
       durationMinutes: String(movie.durationMinutes),
       genres: movie.genres.join(", "),
-      cast: (movie.cast || []).join(", "),
+      castText: castToText(movie.cast || []),
+      director: movie.director || "",
       classification: movie.classification || "",
       status: movie.status,
       posterUrl: movie.posterUrl || "",
@@ -42,6 +64,7 @@ export default function MoviesPage() {
   }
   function resetForm() {
     setEditingId(null);
+    setCastPhotoMap({});
     setForm(EMPTY_FORM);
   }
 
@@ -65,11 +88,17 @@ export default function MoviesPage() {
     setError("");
     try {
       const details = await apiRequest<TmdbDetails>(`/movies/tmdb/${tmdbId}`, { token });
+      const photoMap: Record<string, string> = {};
+      details.cast.forEach((c) => {
+        if (c.photoUrl) photoMap[c.name] = c.photoUrl;
+      });
+      setCastPhotoMap(photoMap);
       setForm({
         title: details.title,
         durationMinutes: String(details.durationMinutes),
         genres: details.genres.join(", "),
-        cast: "",
+        castText: castToText(details.cast),
+        director: details.director,
         classification: "",
         status: "coming_soon",
         posterUrl: details.posterUrl || "",
@@ -92,7 +121,8 @@ export default function MoviesPage() {
       title: form.title,
       durationMinutes: Number(form.durationMinutes),
       genres: form.genres.split(",").map((g) => g.trim()).filter(Boolean),
-      cast: form.cast.split(",").map((c) => c.trim()).filter(Boolean),
+      cast: textToCast(form.castText, castPhotoMap),
+      director: form.director,
       classification: form.classification,
       status: form.status,
       posterUrl: form.posterUrl,
@@ -150,7 +180,7 @@ export default function MoviesPage() {
         )}
       </section>
 
-      <form onSubmit={handleSubmit} className="form-grid">
+      <form onSubmit={handleSubmit} className="form-grid movie-form-grid">
         <input placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
         <input
           type="number"
@@ -160,7 +190,7 @@ export default function MoviesPage() {
           required
         />
         <input placeholder="Genres (comma separated)" value={form.genres} onChange={(e) => setForm({ ...form, genres: e.target.value })} />
-        <input placeholder="Cast (comma separated)" value={form.cast} onChange={(e) => setForm({ ...form, cast: e.target.value })} />
+        <input placeholder="Director" value={form.director} onChange={(e) => setForm({ ...form, director: e.target.value })} />
         <input placeholder="Classification (PG, 18, ...)" value={form.classification} onChange={(e) => setForm({ ...form, classification: e.target.value })} />
         <input placeholder="Poster URL" value={form.posterUrl} onChange={(e) => setForm({ ...form, posterUrl: e.target.value })} />
         <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Movie["status"] })}>
@@ -168,6 +198,17 @@ export default function MoviesPage() {
           <option value="now_showing">Now showing</option>
           <option value="archived">Archived</option>
         </select>
+
+        <label className="cast-field-label">
+          Cast (one per line: Name | Character — character is optional)
+          <textarea
+            value={form.castText}
+            onChange={(e) => setForm({ ...form, castText: e.target.value })}
+            rows={6}
+            placeholder={"Dwayne Johnson | Dr. Smolder Bravestone\nKevin Hart | Franklin Finbar"}
+          />
+        </label>
+
         <div>
           <button type="submit">{editingId ? "Update" : "Add"} Movie</button>
           {editingId && <button type="button" onClick={resetForm}>Cancel</button>}
@@ -178,14 +219,15 @@ export default function MoviesPage() {
 
       <table className="data-table">
         <thead>
-          <tr><th>Title</th><th>Duration</th><th>Genres</th><th>Status</th><th></th></tr>
+          <tr><th>Title</th><th>Duration</th><th>Director</th><th>Cast</th><th>Status</th><th></th></tr>
         </thead>
         <tbody>
           {movies.map((m) => (
             <tr key={m._id}>
               <td>{m.title}</td>
               <td>{m.durationMinutes} min</td>
-              <td>{m.genres.join(", ")}</td>
+              <td>{m.director || "—"}</td>
+              <td>{(m.cast || []).length} member(s)</td>
               <td>{m.status}</td>
               <td>
                 <button onClick={() => startEdit(m)}>Edit</button>

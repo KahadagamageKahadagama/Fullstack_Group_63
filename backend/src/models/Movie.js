@@ -5,13 +5,23 @@ const httpUrl = {
   message: "Must be an http(s) URL",
 };
 
+const castMemberSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    character: { type: String, trim: true },
+    photoUrl: { type: String, trim: true, validate: httpUrl },
+  },
+  { _id: false }
+);
+
 const movieSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 200 },
     synopsis: { type: String, trim: true, maxlength: 2000 },
     durationMinutes: { type: Number, required: true, min: 1, max: 600 },
     genres: [{ type: String, trim: true }],
-    cast: [{ type: String, trim: true }],
+    cast: [castMemberSchema],
+    director: { type: String, trim: true },
     language: { type: String, trim: true, default: "English" },
     classification: { type: String, trim: true },
     releaseDate: { type: Date },
