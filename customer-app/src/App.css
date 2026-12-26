@@ -238,7 +238,7 @@
 .director-line { color: var(--muted); margin: -0.5rem 0 1rem; font-size: 0.95rem; }
 .director-line strong { color: var(--text); }
 
-.cast-section { width: 100%; margin-top: 2rem; }
+.cast-section { width: 100%; min-width: 0; margin-top: 2rem; }
 .cast-scroll {
   display: flex;
   gap: 1.25rem;
@@ -268,3 +268,7 @@
 .review-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; }
 .review-stars { color: var(--gold); }
 .review-date { font-size: 0.75rem; color: var(--muted); } 
+.account-page { max-width: 400px; }
+.account-readonly { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; }
+.account-readonly p { margin: 0.3rem 0; }
+.success { color: #3ccf6e; }

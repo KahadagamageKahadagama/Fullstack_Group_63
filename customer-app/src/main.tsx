@@ -12,6 +12,7 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import TicketPage from "./pages/TicketPage";
 import MyBookingsPage from "./pages/MyBookingsPage";
+import AccountPage from "./pages/AccountPage";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -25,6 +26,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="screenings/:screeningId/seats" element={<SeatMapPage />} />
             <Route path="bookings/:bookingId/ticket" element={<TicketPage />} />
             <Route path="my-bookings" element={<MyBookingsPage />} />
+            <Route path="account" element={<AccountPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
           </Route>

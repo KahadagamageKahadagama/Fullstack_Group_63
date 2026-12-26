@@ -10,6 +10,7 @@ export default function NavBar() {
         {user ? (
           <>
             <Link to="/my-bookings">My Tickets</Link>
+            <Link to="/account">Account</Link>
             <span>Hi, {user.name}</span>
             <button onClick={logout}>Log out</button>
           </>
