@@ -28,6 +28,7 @@ export default function RegisterPage() {
         <label>Name<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
         <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} /></label>
+        <p className="hint">Minimum 8 characters, with at least one letter and one number.</p>
         {error && <p className="error">{error}</p>}
         <button type="submit">Register</button>
       </form>

@@ -16,9 +16,14 @@ async function authenticate(req, res, next) {
   }
 
   try {
-    const user = await User.findById(payload.sub).select("role branchId isActive");
+    const user = await User.findById(payload.sub).select("role branchId isActive tokenVersion");
     if (!user || !user.isActive) {
       return res.status(401).json({ message: "Account not found or deactivated" });
+    }
+    // tokenVersion lets a password change/reset revoke every token issued
+    // before it, since JWTs otherwise can't be individually invalidated.
+    if ((payload.v || 0) !== (user.tokenVersion || 0)) {
+      return res.status(401).json({ message: "Session expired, please log in again" });
     }
     req.user = {
       id: user._id.toString(),
@@ -32,8 +37,6 @@ async function authenticate(req, res, next) {
   }
 }
 
-// Like authenticate, but a missing/invalid token means "guest" (req.user = null) instead of a 401. Used on routes that both logged-in customers and
-// guests can use (seat holds, bookings).
 async function optionalAuth(req, res, next) {
   const header = req.headers.authorization || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
@@ -43,9 +46,10 @@ async function optionalAuth(req, res, next) {
   }
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(payload.sub).select("role branchId isActive");
+    const user = await User.findById(payload.sub).select("role branchId isActive tokenVersion");
+    const versionMatches = user && (payload.v || 0) === (user.tokenVersion || 0);
     req.user =
-      user && user.isActive
+      user && user.isActive && versionMatches
         ? { id: user._id.toString(), role: user.role, branchId: user.branchId ? user.branchId.toString() : null }
         : null;
   } catch {

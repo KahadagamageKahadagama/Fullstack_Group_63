@@ -30,6 +30,7 @@ export default function LoginPage() {
         {error && <p className="error">{error}</p>}
         <button type="submit">Log in</button>
       </form>
+      <p><Link to="/forgot-password">Forgot your password?</Link></p>
       <p>No account? <Link to="/register">Register</Link></p>
     </div>
   );
